@@ -1,0 +1,15 @@
+{
+  "name": "Mareas y piques · Curiñanco",
+  "short_name": "Mareas",
+  "description": "Tabla de mareas en hora chilena con índice de piques y bitácora de capturas.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3d4d",
+  "theme_color": "#0b3d4d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

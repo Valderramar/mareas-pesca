@@ -1,0 +1,26 @@
+{
+  "descripcion": "Comparacion del modelo armonico (ajustado a diciembre 2026) con el mareografo SHOA de Corral (IOC Sea Level Monitoring, estacion 'corr', sensor radar). Horas UTC. Hora observada = centro del tramo en que el nivel estuvo a menos de 3 cm del extremo (mas robusto que el minuto exacto del maximo/minimo); si no hubo tramo, se usa el minuto del extremo.",
+  "fuente": "https://www.ioc-sealevelmonitoring.org/station.php?code=corr",
+  "casos": [
+    {"fecha": "2026-07-15", "tipo": "H", "predicho": "03:39", "observado": "03:42", "dif_min": 3},
+    {"fecha": "2026-07-15", "tipo": "L", "predicho": "09:12", "observado": "09:17", "dif_min": 5},
+    {"fecha": "2026-07-15", "tipo": "H", "predicho": "15:51", "observado": "15:53", "dif_min": 2},
+    {"fecha": "2026-07-15", "tipo": "L", "predicho": "22:37", "observado": "22:39", "dif_min": 2, "nota": "faltan datos 20:19-22:35"},
+    {"fecha": "2026-10-01", "tipo": "H", "predicho": "05:42", "observado": "05:54", "dif_min": 12},
+    {"fecha": "2026-10-01", "tipo": "L", "predicho": "12:27", "observado": "12:29", "dif_min": 2},
+    {"fecha": "2026-10-01", "tipo": "H", "predicho": "18:17", "observado": "18:25", "dif_min": 8},
+    {"fecha": "2026-12-01", "tipo": "H", "predicho": "08:35", "observado": "08:28", "dif_min": -7, "nota": "minuto del maximo"},
+    {"fecha": "2026-12-01", "tipo": "L", "predicho": "15:36", "observado": "16:08", "dif_min": 32, "nota": "minuto del minimo, bajamar plana"},
+    {"fecha": "2026-12-01", "tipo": "H", "predicho": "21:54", "observado": "22:00", "dif_min": 6, "nota": "meseta 21:20-22:40"}
+  ],
+  "rango": [
+    {"fecha": "2026-07-15", "tramo": "H-L", "predicho_m": 0.95, "observado_m": 1.00},
+    {"fecha": "2026-07-15", "tramo": "L-H", "predicho_m": 1.68, "observado_m": 1.69},
+    {"fecha": "2026-07-15", "tramo": "H-L", "predicho_m": 1.78, "observado_m": 1.83},
+    {"fecha": "2026-10-01", "tramo": "H-L", "predicho_m": 1.22, "observado_m": 1.13},
+    {"fecha": "2026-10-01", "tramo": "L-H", "predicho_m": 0.71, "observado_m": 0.74},
+    {"fecha": "2026-12-01", "tramo": "H-L", "predicho_m": 1.15, "observado_m": 1.11},
+    {"fecha": "2026-12-01", "tramo": "L-H", "predicho_m": 0.80, "observado_m": 0.85}
+  ],
+  "resumen": "Horas: mediana de error absoluto 5 min, 9 de 10 casos dentro de 12 min; peor caso 32 min en una bajamar plana. Rango: dentro de +-10 cm. El nivel medio del mareografo varia por estacion (en julio estuvo ~0,3 m mas alto respecto del modelo que en diciembre), asi que la altura absoluta puede desviarse mas que el rango."
+}

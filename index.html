@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mareas y piques · Curiñanco</title>
+  <meta name="description" content="Tabla de mareas para Curiñanco y Bahía de Corral (Los Ríos, Chile) en hora chilena, con índice de piques y bitácora de capturas.">
+  <meta name="theme-color" content="#0b3d4d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Mareas y piques</h1>
+    <div class="row">
+      <select id="lugar" aria-label="Lugar"></select>
+      <button id="btnGps" type="button" title="Usar mi ubicación">📍 GPS</button>
+    </div>
+    <div class="row datenav">
+      <button id="prev" type="button" aria-label="Día anterior">◀</button>
+      <input type="date" id="fecha" aria-label="Fecha">
+      <button id="hoy" type="button">Hoy</button>
+      <button id="next" type="button" aria-label="Día siguiente">▶</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="ahora" class="card" aria-live="polite"></section>
+
+    <section class="card">
+      <h2 id="tituloDia"></h2>
+      <div id="grafico"></div>
+      <div id="tip" class="tip">Toca el gráfico para ver la hora, la altura y el índice.</div>
+      <h3>Mejores horas</h3>
+      <div id="ventanas"></div>
+      <div class="grid2">
+        <div><h3>Pleamares y bajamares</h3><div id="extremosDia"></div></div>
+        <div><h3>Sol y luna</h3><div id="astroDia"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Próximos 7 días</h2>
+      <div id="semana"></div>
+    </section>
+
+    <section class="card">
+      <h2>Viento y mar</h2>
+      <div id="clima"></div>
+    </section>
+
+    <section class="card">
+      <h2>Bitácora de capturas</h2>
+      <form id="formCaptura" autocomplete="off">
+        <div class="grid3">
+          <label>Fecha<input type="date" name="fecha" required></label>
+          <label>Desde<input type="time" name="desde" required></label>
+          <label>Hasta<input type="time" name="hasta" required></label>
+        </div>
+        <div class="grid3">
+          <label>Especie<input name="especie" list="especies" value="corvina" required></label>
+          <label>Capturas<input type="number" name="cantidad" min="0" value="1" required></label>
+          <label>Perdidas<input type="number" name="perdidas" min="0" value="0"></label>
+        </div>
+        <div class="grid2">
+          <label>Pesos kg (ej: 3, 6)<input name="pesos" inputmode="decimal"></label>
+          <label>Carnada / señuelo<input name="carnada"></label>
+        </div>
+        <label>Notas<input name="notas"></label>
+        <datalist id="especies">
+          <option value="corvina"><option value="róbalo"><option value="lenguado"><option value="pejerrey">
+          <option value="sierra"><option value="jurel"><option value="cabrilla"><option value="rollizo">
+        </datalist>
+        <button type="submit" class="primary">Guardar captura</button>
+      </form>
+      <div id="calibracion" class="muted"></div>
+      <div id="bitacora"></div>
+      <div class="row">
+        <button id="exportar" type="button">Exportar bitácora</button>
+        <label class="btn">Importar<input type="file" id="importar" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="muted small">La bitácora se guarda solo en este navegador. Usa Exportar/Importar para pasarla a otro teléfono.</p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Ajustes del índice de piques</summary>
+        <div id="ajustes"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Cómo funciona y qué tan preciso es</summary>
+        <div class="texto">
+          <p><b>Mareas.</b> Se calculan en el teléfono con un modelo armónico (14 componentes, con correcciones nodales)
+            ajustado a las pleamares y bajamares de diciembre de 2026 de Bahía de Corral. Funciona sin internet y para cualquier fecha.
+            Las horas llevan +4 min de corrección, que es el atraso medio medido en el mareógrafo; Curiñanco va 2 min antes que Corral.</p>
+          <p><b>Precisión.</b> Contra el mareógrafo del SHOA en Corral, en julio, octubre y diciembre de 2026, las horas de
+            pleamar y bajamar calzaron con una mediana de 5 min (9 de 10 casos dentro de 12 min; peor caso 32 min en una
+            bajamar muy plana). La diferencia entre pleamar y bajamar calzó dentro de ±10 cm. El nivel absoluto puede subir o
+            bajar 20–30 cm por temporal, presión o crecidas del río Valdivia, cosa que ninguna tabla de mareas incluye.</p>
+          <p><b>Índice de piques.</b> No es una probabilidad: es un puntaje 0–100 que suma, con pesos ajustables, la fase de la
+            marea (mejor cerca de la pleamar y la primera vaciante, y un poco en el repunte), la amplitud de la marea, la luz
+            (amanecer y atardecer), los periodos solunares (tradición de pesca, con poca evidencia) y, si hay pronóstico,
+            el viento, el oleaje y la tendencia de la presión (Open-Meteo). Con cada captura que registras, la hora ideal
+            respecto de la pleamar se corre hacia lo que te ha funcionado.</p>
+          <p><b>No sirve para navegar.</b> Para eso usa las tablas oficiales del SHOA.</p>
+          <p class="small muted">Sol y luna: SunCalc (V. Agafonkin, licencia BSD). Clima: Open-Meteo. Hora: America/Santiago.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    <span id="pie"></span>
+  </footer>
+
+  <script src="js/vendor/suncalc.js"></script>
+  <script src="js/time.js"></script>
+  <script src="js/tide.js"></script>
+  <script src="js/modelo.js"></script>
+  <script src="js/astro.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/bite.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
