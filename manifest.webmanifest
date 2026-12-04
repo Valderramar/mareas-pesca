@@ -1,7 +1,7 @@
 {
-  "name": "Mareas y piques · Curiñanco",
+  "name": "Mareas y piques · costa de Valdivia",
   "short_name": "Mareas",
-  "description": "Tabla de mareas en hora chilena con índice de piques y bitácora de capturas.",
+  "description": "Tabla de mareas de la costa de Valdivia en hora chilena, con mareógrafo en vivo, índice de piques y bitácora de salidas.",
   "lang": "es-CL",
   "start_url": "./",
   "scope": "./",

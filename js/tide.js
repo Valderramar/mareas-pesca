@@ -19,7 +19,16 @@
     M4: [[4, 0, 0, 0, 0, 0], 0, 'M4'],
     MS4: [[4, 2, -2, 0, 0, 0], 0, 'M2'],
     MN4: [[4, -1, 0, 1, 0, 0], 0, 'M4'],
-    M6: [[6, 0, 0, 0, 0, 0], 0, 'M6']
+    M6: [[6, 0, 0, 0, 0, 0], 0, 'M6'],
+    SA: [[0, 0, 1, 0, 0, -1], 0, '1'],
+    SSA: [[0, 0, 2, 0, 0, 0], 0, '1'],
+    MM: [[0, 1, 0, -1, 0, 0], 0, 'Mm'],
+    MF: [[0, 2, 0, 0, 0, 0], 0, 'Mf'],
+    MU2: [[2, -2, 2, 0, 0, 0], 0, 'M2'],
+    L2: [[2, 1, 0, -1, 0, 0], 180, 'M2'],
+    T2: [[2, 2, -3, 0, 0, 1], 0, '1'],
+    M3: [[3, 0, 0, 0, 0, 0], 180, 'M3'],
+    '2MS6': [[6, 2, -2, 0, 0, 0], 0, 'M4']
   };
 
   function jd(ms) { return ms / 86400000 + 2440587.5; }
@@ -54,14 +63,21 @@
           -17.74 * Math.sin(n) + 0.68 * Math.sin(2 * n) - 0.04 * Math.sin(3 * n)];
       case 'M4': r = nodal('M2', N); return [r[0] * r[0], 2 * r[1]];
       case 'M6': r = nodal('M2', N); return [r[0] * r[0] * r[0], 3 * r[1]];
+      case 'M3': r = nodal('M2', N); return [Math.pow(r[0], 1.5), 1.5 * r[1]];
+      case 'Mm': return [1.0 - 0.130 * Math.cos(n), 0];
+      case 'Mf':
+        return [1.043 + 0.414 * Math.cos(n), -23.7 * Math.sin(n) + 2.7 * Math.sin(2 * n) - 0.4 * Math.sin(3 * n)];
     }
     throw new Error('tipo nodal desconocido ' + kind);
   }
 
-  /** Crea un predictor a partir del JSON del modelo. opts.offsetMin corre las horas, opts.offsetM suma altura. */
+  /** Crea un predictor a partir del JSON del modelo. opts.offsetMin corre las horas, opts.escala multiplica
+   * las alturas sobre el nivel de reducción (puerto secundario) y opts.offsetM suma altura. */
   function Predictor(modelo, opts) {
     opts = opts || {};
-    this.Z0 = modelo.Z0 + (opts.offsetM || 0);
+    this.Z0 = modelo.Z0;
+    this.escala = opts.escala || 1;
+    this.offsetM = opts.offsetM || 0;
     this.shift = (opts.offsetMin || 0) * 60000;
     this.terms = [];
     for (var name in modelo.constituyentes) {
@@ -72,7 +88,7 @@
     }
     // amplitud de referencia para el coeficiente (rango medio de sicigias con desigualdad diurna)
     var amp = function (n) { return modelo.constituyentes[n] ? modelo.constituyentes[n][0] : 0; };
-    this.refRange = 2 * (amp('M2') + amp('S2') + amp('K1') + amp('O1'));
+    this.refRange = 2 * this.escala * (amp('M2') + amp('S2') + amp('K1') + amp('O1'));
   }
 
   /** Altura en el instante ms (epoch). */
@@ -85,7 +101,7 @@
       var fu = nodal(t.kind, N);
       z += fu[0] * t.H * Math.cos((V + fu[1] - t.g) * DEG);
     }
-    return z;
+    return this.escala * z + this.offsetM;
   };
 
   Predictor.prototype.slope = function (ms) { // m/h

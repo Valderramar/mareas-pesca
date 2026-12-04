@@ -16,20 +16,24 @@
   function gauss(x, mu, s) { var z = (x - mu) / s; return Math.exp(-0.5 * z * z); }
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
 
-  /** ctx: {pred, extremes, sunDays:[{start,end,sunrise,sunset,...}], moon:[eventos], weather, params} */
-  function scoreAt(ms, ctx) {
-    var P = ctx.params, parts = {}, i, e;
-
-    // 1. Fase de marea
+  function mareaFactor(ms, extremes, P, mu) {
     var best = 0;
-    for (i = 0; i < ctx.extremes.length; i++) {
-      e = ctx.extremes[i];
-      var dh = (ms - e.t) / HOUR;
+    if (mu === undefined) mu = P.mareaMu;
+    for (var i = 0; i < extremes.length; i++) {
+      var e = extremes[i], dh = (ms - e.t) / HOUR;
       if (Math.abs(dh) > 8) continue;
-      var v = e.tipo === 'H' ? gauss(dh, P.mareaMu, P.mareaSigma) : P.repunteAmp * gauss(dh, P.repunteMu, P.repunteSigma);
+      var v = e.tipo === 'H' ? gauss(dh, mu, P.mareaSigma) : P.repunteAmp * gauss(dh, P.repunteMu, P.repunteSigma);
       if (v > best) best = v;
     }
-    parts.marea = best;
+    return best;
+  }
+
+  /** ctx: {pred, extremes, sunDays:[{start,end,sunrise,sunset,...}], moon:[eventos], weather, params} */
+  function scoreAt(ms, ctx) {
+    var P = ctx.params, parts = {}, i;
+
+    // 1. Fase de marea
+    parts.marea = mareaFactor(ms, ctx.extremes, P);
 
     // 2. Amplitud del ciclo en curso (coeficiente)
     var near = ctx.extremes.filter(function (x) { return Math.abs(x.t - ms) < 8 * HOUR; });
@@ -117,24 +121,51 @@
     return v >= 75 ? 'Muy bueno' : v >= 55 ? 'Bueno' : v >= 35 ? 'Regular' : 'Bajo';
   }
 
-  /** Ajusta mareaMu con la bitácora: promedio (ponderado por capturas) de horas desde la pleamar. */
-  function calibrate(registros, pleamarCercana, mu0, especie) {
-    var k = 4, sum = k * mu0, n = k, usados = 0;
+  /** Ajusta mareaMu con la bitácora, contando también las salidas sin capturas.
+   * Modelo: los peces llegan como un proceso de Poisson con tasa λ·g(t), g = 0,15 + 0,85·factorMarea(t; mu), mientras se
+   * pesca. Una captura con hora exacta aporta log g(t); una sin hora, log ∫g sobre la salida (solo se sabe que fue en ella).
+   * λ tiene previa Gamma(ALFA, BETA) y se integra; mu tiene previa normal (mu0, 1 h). Devuelve la media y la
+   * desviación de la posterior de mu sobre una grilla. extremesFor(ms, horas, r) entrega los extremos alrededor de ms.
+   * r.capMs: horas exactas de captura (ms), opcional. */
+  var ALFA = 1, BETA = 2, BASE = 0.15, PRIOR_SD = 1;
+  function calibrate(registros, extremesFor, P, especie, mu0) {
+    var regs = [], N = 0, horas = 0, sinPique = 0, conHora = 0;
+    if (mu0 === undefined) mu0 = DEFAULTS.mareaMu;
     registros.forEach(function (r) {
       if (especie && r.especie && r.especie.toLowerCase() !== especie.toLowerCase()) return;
-      var peces = (+r.cantidad || 0) + 0.5 * (+r.perdidas || 0);
-      if (!peces) return;
-      var mid = (r.desdeMs + r.hastaMs) / 2;
-      var hw = pleamarCercana(mid);
-      if (hw === null) return;
-      var dh = (mid - hw) / HOUR;
-      if (Math.abs(dh) > 6.5) return;
-      sum += peces * dh; n += peces; usados++;
+      var dur = (r.hastaMs - r.desdeMs) / HOUR;
+      if (!(dur > 0) || dur > 16) return;
+      var nCap = +r.cantidad || 0, perd = +r.perdidas || 0, n = nCap + 0.5 * perd;
+      var tc = (r.capMs || []).filter(function (t) { return t >= r.desdeMs - MIN && t <= r.hastaMs + MIN; }).slice(0, nCap);
+      var ex = extremesFor((r.desdeMs + r.hastaMs) / 2, dur, r);
+      var ts = [], paso = 10 * MIN;
+      for (var t = r.desdeMs + paso / 2; t < r.hastaMs; t += paso) ts.push(t);
+      if (!ts.length) ts.push((r.desdeMs + r.hastaMs) / 2);
+      regs.push({ n: n, sinHora: nCap - tc.length + 0.5 * perd, tc: tc, ts: ts, ex: ex, dt: dur / ts.length });
+      N += n; horas += dur; conHora += tc.length; if (!n) sinPique++;
     });
-    return { mu: sum / n, registros: usados, peces: n - k };
+    if (!regs.length) return { mu: mu0, sd: null, registros: 0, peces: 0, horas: 0, sinPique: 0, conHora: 0 };
+    var grid = [], lls = [], max = -Infinity;
+    for (var mu = -3; mu <= 3.001; mu += 0.1) {
+      var ll = -0.5 * Math.pow((mu - mu0) / PRIOR_SD, 2), sumI = 0;
+      regs.forEach(function (g) {
+        var I = 0;
+        g.ts.forEach(function (t) { I += (BASE + (1 - BASE) * mareaFactor(t, g.ex, P, mu)) * g.dt; });
+        if (g.sinHora) ll += g.sinHora * Math.log(I);
+        g.tc.forEach(function (t) { ll += Math.log(BASE + (1 - BASE) * mareaFactor(t, g.ex, P, mu)); });
+        sumI += I;
+      });
+      ll -= (ALFA + N) * Math.log(BETA + sumI);
+      grid.push(mu); lls.push(ll); if (ll > max) max = ll;
+    }
+    var w = lls.map(function (l) { return Math.exp(l - max); });
+    var W = w.reduce(function (a, b) { return a + b; }, 0);
+    var mean = grid.reduce(function (a, m, i) { return a + m * w[i]; }, 0) / W;
+    var sd = Math.sqrt(grid.reduce(function (a, m, i) { return a + (m - mean) * (m - mean) * w[i]; }, 0) / W);
+    return { mu: mean, sd: sd, registros: regs.length, peces: N, horas: horas, sinPique: sinPique, conHora: conHora };
   }
 
-  var api = { DEFAULTS: DEFAULTS, scoreAt: scoreAt, windows: windows, label: label, calibrate: calibrate };
+  var api = { DEFAULTS: DEFAULTS, scoreAt: scoreAt, windows: windows, label: label, calibrate: calibrate, mareaFactor: mareaFactor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Bite = api;
 })(this);

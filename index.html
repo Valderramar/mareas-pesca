@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mareas y piques · Curiñanco</title>
-  <meta name="description" content="Tabla de mareas para Curiñanco y Bahía de Corral (Los Ríos, Chile) en hora chilena, con índice de piques y bitácora de capturas.">
+  <title>Mareas y piques · costa de Valdivia</title>
+  <meta name="description" content="Tabla de mareas de la costa de Valdivia, de Mehuín a Hueicolla (Los Ríos, Chile), en hora chilena, con el mareógrafo de Corral en vivo, índice de piques y bitácora de salidas.">
   <meta name="theme-color" content="#0b3d4d">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -52,28 +52,34 @@
     </section>
 
     <section class="card">
-      <h2>Bitácora de capturas</h2>
+      <h2>Bitácora de salidas</h2>
       <form id="formCaptura" autocomplete="off">
         <div class="grid3">
-          <label>Fecha<input type="date" name="fecha" required></label>
-          <label>Desde<input type="time" name="desde" required></label>
-          <label>Hasta<input type="time" name="hasta" required></label>
-        </div>
-        <div class="grid3">
-          <label>Especie<input name="especie" list="especies" value="corvina" required></label>
-          <label>Capturas<input type="number" name="cantidad" min="0" value="1" required></label>
-          <label>Perdidas<input type="number" name="perdidas" min="0" value="0"></label>
+          <label>Fecha (inicio)<input type="date" name="fecha" required></label>
+          <label>Pescando desde<input type="time" name="desde" required></label>
+          <label>hasta<input type="time" name="hasta" required></label>
         </div>
         <div class="grid2">
-          <label>Pesos kg (ej: 3, 6)<input name="pesos" inputmode="decimal"></label>
-          <label>Carnada / señuelo<input name="carnada"></label>
+          <label>Especie<input name="especie" list="especies" value="corvina" required></label>
+          <label>Perdidas<input type="number" name="perdidas" min="0" value="0"></label>
         </div>
-        <label>Notas<input name="notas"></label>
+        <div class="capturas">
+          <div class="lbl-cap">Capturas <span class="muted small">(hora y peso; deja la hora vacía si no la sabes)</span></div>
+          <div id="filasCaptura"></div>
+          <button type="button" id="addCaptura">+ Captura ahora</button>
+        </div>
+        <div class="grid2">
+          <label>Carnada / señuelo<input name="carnada"></label>
+          <label>Notas<input name="notas"></label>
+        </div>
         <datalist id="especies">
           <option value="corvina"><option value="róbalo"><option value="lenguado"><option value="pejerrey">
           <option value="sierra"><option value="jurel"><option value="cabrilla"><option value="rollizo">
         </datalist>
-        <button type="submit" class="primary">Guardar captura</button>
+        <button type="submit" class="primary" id="btnGuardar">Guardar salida</button>
+        <button type="button" id="cancelarEdicion" hidden>Cancelar edición</button>
+        <p class="muted small">Anota también las salidas sin pique (sin capturas): el índice aprende de las horas en que no picó.
+          El formulario se guarda solo mientras pescas, así que puedes ir sumando capturas y cerrar la app.</p>
       </form>
       <div id="calibracion" class="muted"></div>
       <div id="bitacora"></div>
@@ -95,20 +101,30 @@
       <details>
         <summary>Cómo funciona y qué tan preciso es</summary>
         <div class="texto">
-          <p><b>Mareas.</b> Se calculan en el teléfono con un modelo armónico (14 componentes, con correcciones nodales)
-            ajustado a las pleamares y bajamares de diciembre de 2026 de Bahía de Corral. Funciona sin internet y para cualquier fecha.
-            Las horas llevan +4 min de corrección, que es el atraso medio medido en el mareógrafo; Curiñanco va 2 min antes que Corral.</p>
-          <p><b>Precisión.</b> Contra el mareógrafo del SHOA en Corral, en julio, octubre y diciembre de 2026, las horas de
-            pleamar y bajamar calzaron con una mediana de 5 min (9 de 10 casos dentro de 12 min; peor caso 32 min en una
-            bajamar muy plana). La diferencia entre pleamar y bajamar calzó dentro de ±10 cm. El nivel absoluto puede subir o
-            bajar 20–30 cm por temporal, presión o crecidas del río Valdivia, cosa que ninguna tabla de mareas incluye.</p>
+          <p><b>Mareas.</b> Se calculan en el teléfono con un modelo armónico de 23 componentes, con correcciones nodales,
+            ajustado a <span id="txtAjuste">un año de mediciones del mareógrafo del SHOA en Corral</span>. Incluye la variación
+            estacional del nivel medio. Funciona sin internet y para cualquier fecha. Las demás playas se calculan desde Corral con el
+            desfase de hora y la razón de alturas de su tabla: Mehuín va unos 9 min antes y Hueicolla unos 20 min después, con mareas más grandes.</p>
+          <p><b>Precisión.</b> <span id="txtPrecision">En meses que el ajuste no vio, la hora de pleamares y bajamares calzó con el
+            mareógrafo con una mediana de 11 min, y la diferencia entre pleamar y bajamar con una mediana de 4 cm.</span> Buena parte
+            de ese error es del propio mareógrafo: con olas y oscilaciones de la bahía, una pleamar plana no tiene un minuto exacto.
+            El nivel absoluto sube o baja 20–40 cm con temporales, presión y crecidas del río Valdivia, cosa que ninguna tabla incluye.</p>
+          <p><b>Mareógrafo en vivo.</b> Con conexión, la app lee cada 5 minutos el mareógrafo del SHOA en Corral (red IOC) y muestra
+            cuánto más alto o más bajo está el mar respecto de la tabla. En el gráfico aparece el nivel medido y, en días pasados,
+            a qué hora fue de verdad cada pleamar y bajamar. Los datos llegan con 5 a 10 minutos de atraso.</p>
+          <p><b>Altura esperada.</b> Cuando baja la presión el mar sube: en Corral, unos 1,6 cm por cada hPa, y eso explica cerca de
+            la mitad de lo que la tabla no predice. Con la presión pronosticada (Open-Meteo) y lo que marca hoy el mareógrafo, la app
+            muestra la altura esperada de las próximas pleamares y bajamares (línea punteada). En un año de prueba, el error a 24 horas
+            bajó de 11 cm (solo la tabla) a 5 cm. La hora de la marea no cambia.</p>
           <p><b>Índice de piques.</b> No es una probabilidad: es un puntaje 0–100 que suma, con pesos ajustables, la fase de la
             marea (mejor cerca de la pleamar y la primera vaciante, y un poco en el repunte), la amplitud de la marea, la luz
             (amanecer y atardecer), los periodos solunares (tradición de pesca, con poca evidencia) y, si hay pronóstico,
-            el viento, el oleaje y la tendencia de la presión (Open-Meteo). Con cada captura que registras, la hora ideal
-            respecto de la pleamar se corre hacia lo que te ha funcionado.</p>
+            el viento, el oleaje y la tendencia de la presión (Open-Meteo). Con la bitácora, la hora ideal respecto de la pleamar
+            se calcula de tus salidas: las horas en que picó la acercan y las horas sin pique la alejan. Si anotas la hora exacta
+            de cada captura, el ajuste usa ese minuto; si no, solo sabe que fue durante la salida.</p>
           <p><b>No sirve para navegar.</b> Para eso usa las tablas oficiales del SHOA.</p>
-          <p class="small muted">Sol y luna: SunCalc (V. Agafonkin, licencia BSD). Clima: Open-Meteo. Hora: America/Santiago.</p>
+          <p class="small muted">Sol y luna: SunCalc (V. Agafonkin, licencia BSD). Clima: Open-Meteo. Mareógrafo: SHOA / IOC Sea Level
+            Monitoring. Desfases de las playas: tablademareas.com. Hora: America/Santiago.</p>
         </div>
       </details>
     </section>
@@ -124,6 +140,7 @@
   <script src="js/modelo.js"></script>
   <script src="js/astro.js"></script>
   <script src="js/weather.js"></script>
+  <script src="js/obs.js"></script>
   <script src="js/bite.js"></script>
   <script src="js/app.js"></script>
 </body>

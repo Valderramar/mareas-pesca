@@ -1,12 +1,12 @@
 # CLAUDE.md · Mareas y piques
 
-Contexto para Claude Code. Resume cómo y por qué se construyó esta app (conversación del 1 al 4 de diciembre de 2026)
-para seguir trabajando sin repetir lo ya hecho.
+Contexto para Claude Code. Resume cómo y por qué se construyó esta app (claude.ai web, 1 al 4 de diciembre de 2026;
+Claude Code en el PC de Rodrigo desde el 4 de diciembre) para seguir trabajando sin repetir lo ya hecho.
 
 ## Qué es y quién la usa
 
-- App web estática que muestra la tabla de mareas de **Curiñanco y Bahía de Corral** (Valdivia, Región de Los Ríos, Chile)
-  en hora chilena, con un **índice de piques** de 0 a 100 y una **bitácora de capturas**.
+- App web estática con la tabla de mareas de la **costa de Valdivia** (Región de Los Ríos, Chile), de Mehuín a Hueicolla,
+  en hora chilena, con el **mareógrafo de Corral en vivo**, un **índice de piques** de 0 a 100 y una **bitácora de salidas**.
 - Es de Rodrigo (GitHub `Valderramar`). La usa en Android, instalada desde Chrome como PWA, para pescar **corvina de orilla en Curiñanco**.
 - Idioma: español de Chile, en la interfaz y en las respuestas. Las horas siempre van en `America/Santiago`
   (en verano UTC−3, en invierno UTC−4). Nunca se muestra UTC al usuario.
@@ -14,11 +14,12 @@ para seguir trabajando sin repetir lo ya hecho.
 ## Estado al 4 de diciembre de 2026
 
 - Publicada en https://valderramar.github.io/mareas-pesca/. Repo `Valderramar/mareas-pesca`, rama `main`, Pages desde `main` / raíz.
-  Rodrigo creó el repo y activó Pages a mano, porque desde las sesiones de Claude no se pueden crear repos ni activar Pages por la API.
-- Probado: el motor JS da lo mismo que Python (`tools/check_js.py`) y la página carga sin errores en Chrome sin cabeza,
-  en modo claro y oscuro (`tools/test_app.py`).
-- **Sin probar con datos reales:** las llamadas a Open-Meteo desde el navegador. Solo se probaron con respuestas simuladas,
-  porque el sandbox no llega a open-meteo.com. Es lo primero que hay que confirmar en el teléfono.
+  Clon local en `C:\Users\Rodrigo\Desktop\mareas-pesca`.
+- Versión 2 (caché `mareas-pesca-v2`): modelo ajustado al mareógrafo, mareógrafo en vivo, altura esperada con la presión,
+  nueve playas y calibración con salidas sin capturas.
+- Probado: JS = Python (`tools/check_js.py`); la app en Chrome sin cabeza, claro y oscuro, con APIs simuladas y con las reales
+  (`tools/test_app.py` y `--real`). Open-Meteo y el mareógrafo responden desde el navegador (CORS abierto), verificado el 4 dic.
+- **Falta:** verlo en el teléfono de Rodrigo después de publicar (que el service worker tome la v2).
 
 ## Arquitectura (sin build, JS vanilla tipo ES5)
 
@@ -26,58 +27,109 @@ para seguir trabajando sin repetir lo ya hecho.
 |---|---|
 | `index.html`, `css/style.css` | Interfaz pensada primero para el teléfono, con modo oscuro |
 | `js/time.js` (`T`) | Hora chilena con `Intl`: inicio de día local, formatos, cambios de horario |
-| `js/tide.js` (`Tide.Predictor`) | Predicción armónica, búsqueda de pleamares y bajamares, coeficiente |
+| `js/tide.js` (`Tide.Predictor`) | Predicción armónica, pleamares y bajamares, coeficiente. Opciones `offsetMin`, `escala` (puerto secundario) y `offsetM` |
 | `js/modelo.js` | `window.MODELO_CORRAL`. Se **genera** con `tools/build_modelo.py` desde `data/modelo_corral.json` |
 | `js/astro.js` (`Astro`) | Sol (SunCalc) y eventos de la luna, buscados barriendo su altura para no depender de la zona horaria del navegador |
-| `js/weather.js` (`Weather`) | Open-Meteo: pronóstico de viento, ráfagas, presión y lluvia, y oleaje del API marino. El punto marino se corre 0,05° al oeste. Caché de 1 h en localStorage |
+| `js/weather.js` (`Weather`) | Open-Meteo: viento, ráfagas, presión, lluvia y oleaje. El punto marino se corre 0,05° al oeste. Caché de 1 h en localStorage |
+| `js/obs.js` (`Obs`) | Mareógrafo de Corral (IOC): baja, limpia y suaviza el radar; residuo medido − tabla; pleamares y bajamares medidas |
 | `js/bite.js` (`Bite`) | Índice de piques, ventanas buenas y calibración con la bitácora |
-| `js/app.js` | Interfaz: tarjeta "ahora", gráfico SVG, 7 días, clima, bitácora, ajustes |
+| `js/app.js` | Interfaz: tarjeta "ahora" con el mareógrafo, gráfico SVG, 7 días, clima, bitácora, ajustes. `LUGARES` define las playas |
 | `sw.js`, `manifest.webmanifest` | PWA que funciona sin conexión. Las mareas se calculan en el teléfono |
-| `tools/` | `tide.py` (referencia), `fit_harmonics.py`, `build_modelo.py`, `check_js.py`, `test_app.py` y el CSV de extremos de diciembre de 2026 |
-| `data/` | `modelo_corral.json` (constantes) y `validacion.json` (comparación con el mareógrafo) |
+| `tools/` | `tide.py` (referencia), `fit_observado.py` (ajuste al mareógrafo), `fit_harmonics.py` (ajuste a una tabla), `build_modelo.py`, `check_js.py`, `test_app.py` |
+| `data/` | `modelo_corral.json` (modelo vigente), `modelo_tabla_2026-12.json` (modelo v1, ajustado a la tabla) y `validacion.json` (validación del v1) |
 
 ### Reglas al modificar
 
-1. `js/tide.js` y `tools/tide.py` deben quedar idénticos en el algoritmo. Después de tocar cualquiera, corre `python3 tools/check_js.py`.
-2. Si cambias `data/modelo_corral.json`, corre `python3 tools/build_modelo.py`.
-3. Prueba siempre con `python3 tools/test_app.py /tmp/capturas`, que usa Playwright con `channel="chrome"` y simula Open-Meteo, y revisa las capturas.
-4. Cada vez que cambies archivos estáticos, **sube la versión de `CACHE` en `sw.js`** (hoy `mareas-pesca-v1`) para que el teléfono tome la versión nueva.
-5. No cambies las claves de localStorage sin una migración: `mareas.bitacora.v1` (bitácora del usuario), `mareas.ajustes.v1`, `mareas.lugar.v1` y `mareas.clima.v1`.
+1. `js/tide.js` y `tools/tide.py` deben quedar idénticos en el algoritmo (lista `CONST` y `nodal`). Después de tocar cualquiera,
+   corre `python tools/check_js.py`. En Windows el comando es `python`, no `python3`.
+2. Si cambias `data/modelo_corral.json`, corre `python tools/build_modelo.py`.
+3. Prueba siempre con `python tools/test_app.py <carpeta>` (Playwright con `channel="chrome"`, APIs simuladas: el mareógrafo
+   va 12 cm sobre la tabla y la prueba exige que la app lo diga) y revisa las capturas. `--real` usa las APIs verdaderas.
+   Necesita `pip install playwright scipy numpy` y Chrome instalado.
+4. Cada vez que cambies archivos estáticos, **sube la versión de `CACHE` en `sw.js`** (hoy `mareas-pesca-v2`) y agrega ahí los archivos nuevos.
+5. No cambies las claves de localStorage sin una migración: `mareas.bitacora.v1` (bitácora del usuario), `mareas.ajustes.v1`,
+   `mareas.lugar.v1`, `mareas.clima.v1` y `mareas.borrador.v1` (formulario a medio llenar, dura 24 h). Los ids de `LUGARES`
+   también se guardan (`curinanco` y `corral` vienen de la v1): no los renombres.
+   Registro de la bitácora: `{id, fecha, desde, hasta, lugar, especie, perdidas, carnada, notas, capturas: [{hora: 'HH:MM' | '', kg | null}],
+   cantidad, pesos}`. `capturas` es de la v2; `cantidad` y `pesos` se siguen llenando, y los registros sin `capturas`
+   (v1, importados) se leen como `cantidad` capturas sin hora (`capturasDe` en `js/app.js`). `fecha` es la del inicio:
+   una hora menor que `desde` en más de 6 h cae al día siguiente (`horaEnSalida`).
 6. Sin dependencias ni paso de compilación. La única librería externa es SunCalc, copiada en `js/vendor/` con su licencia.
 7. Los commits llevan las líneas de atribución de la sesión cuando corresponda.
 
-## Modelo de marea
+## Modelo de marea (v2, desde el 4 dic 2026)
 
-- 14 constituyentes. Se ajustan M2, S2, N2, K1, O1, Q1, M4, MS4, MN4 y M6. K2, P1, NU2 y 2N2 se infieren de S2, K1 y N2
-  con razones 0,272, 0,331, 0,194 y 0,133, y la misma fase. Se usan argumentos de Doodson con τ = T + h − s y correcciones nodales f y u de Pugh (1987).
-- El ajuste usa las 118 pleamares y bajamares de diciembre de 2026 para Bahía de Corral (tides4fishing), en hora local UTC−3.
-  Primero hace mínimos cuadrados sobre una curva interpolada con coseno y después lo refina con `least_squares` sobre los extremos.
-  Residuos: 3,5 min de desviación estándar en hora (máximo 8) y 4,6 cm en altura (máximo 12).
-- Valores principales: Z0 0,85 m, M2 0,44 m, K1 0,16 m, S2 0,15 m, O1 0,12 m. La marea es mixta y principalmente semidiurna.
-- **Correcciones de hora:** Corral +4 min, que es el atraso mediano del modelo frente al mareógrafo, y Curiñanco +2 min,
-  porque va 2 min antes que Corral según el mismo proveedor. Están en `LUGARES` en `js/app.js`.
-- Coeficiente = 100 × mayor rango entre extremos consecutivos ÷ (2 × (M2 + S2 + K1 + O1)). En diciembre varía aprox. entre 30 y 110.
+- 23 constituyentes ajustadas por mínimos cuadrados a **medias horarias del radar del mareógrafo de Corral**:
+  SA, SSA, MM, MF, Q1, O1, P1, K1, 2N2, MU2, N2, NU2, M2, L2, T2, S2, K2, M3, MN4, M4, MS4, M6, 2MS6.
+  Argumentos de Doodson con τ = T + h − s; correcciones nodales f y u de Pugh (1987) para M2, K1, O1, K2, Mm y Mf
+  (M3, M4, M6 derivadas de M2). La media horaria es el valor central de una parábola ajustada a ±30 min, descartando lecturas
+  a más de 8 cm de ella. Se sacan las horas con residuo > 4 desviaciones.
+- Se ajusta con **años completos** para que SA no se confunda con la diferencia entre un invierno y otro: el invierno de 2026
+  quedó 10–20 cm más alto que el de 2025 (lluvias y río Valdivia). El nivel diario se aleja de la tabla entre −32 y +40 cm.
+  El vigente usa **tres años, dic 2023 – nov 2026** (24.969 horas). SA sale 11 cm con un solo año (dic25–nov26), 8 cm con otro
+  (jun24–may25) y 7 cm con los tres. En jun–nov 2023, que ninguno vio, el de tres años tiene el menor error de nivel:
+  rms horario 12,7 cm y sesgo +1,9 cm, contra 14,6 / −7,2 y 13,3 / +6,3 de los de un año.
+- Validación del vigente en jun–nov 2023 (580 extremos): hora mediana 10,4 min (48 % dentro de 10 min, p90 31), rango
+  mediano 3,3 cm. El modelo v1 en esos meses: 11,6 min (43 %) y 5,3 cm, con sesgo de −4,4 min.
+- Desde julio de 2026 el mar en Corral anda 8–19 cm sobre lo normal (residuo mensual). El 4 dic a la 01:20 marcaba +13 cm.
+- `Z0` = 0,895 m = nivel medio sobre el nivel de reducción de la tabla de **Corral** de tablademareas (0,8545 de Bahía de
+  Corral × 1,047). `mareografo.cero_m` = lectura del radar que corresponde al 0 de la tabla (nivel = radar − cero_m).
+- Valores y validación vigentes: ver `data/modelo_corral.json` (`ajuste` y `validacion`); la app los muestra en "Cómo funciona".
+- Modelo v1 (diciembre 2026, ajustado a 118 extremos de la tabla de tides4fishing) guardado en `data/modelo_tabla_2026-12.json`.
+- La mediana de ~10 min es en buena parte ruido de la medición: con olas y seiches una pleamar plana no tiene minuto exacto.
 
-## Validación contra el mareógrafo SHOA de Corral
+### Playas (puertos secundarios de Corral)
 
-- Estación IOC `corr` (−39,887; −73,427), con radar (`rad`) y presión (`prs`) cada 1 min.
-- Datos tabulados: `https://www.ioc-sealevelmonitoring.org/bgraph.php?code=corr&output=tab&period=<días>&endtime=<YYYY-MM-DDTHH:MM>` (UTC).
-  Desde el sandbox solo se llega con **WebFetch** (curl está bloqueado). Agregar `endtime` también evita la caché de WebFetch.
-- Como hora observada se usó el centro del tramo en que el nivel estuvo a menos de 3 cm del extremo. Es más robusto que el minuto
-  exacto del máximo, porque el oleaje y las seiches meten ruido.
-- Resultado: diferencias de +3, +5, +2 y +2 min (15 jul); +12, +2 y +8 min (1 oct); −7, +32 y +6 min (1 dic). El +32 fue
-  una bajamar plana medida al minuto. El rango calzó dentro de ±10 cm. Detalle en `data/validacion.json`.
-- El cero del radar respecto del modelo estuvo ~4,18 m en diciembre y ~4,5 m en julio. El nivel medio cambia por estación,
-  por las crecidas del río Valdivia y por los temporales: ±20–30 cm que el modelo no incluye.
+`LUGARES` en `js/app.js`. Desfase = promedio de pleamar y bajamar, y escala = razón de alturas, ambos de comparar la tabla de
+cada playa con la de Corral en tablademareas (diciembre 2026, 238 extremos, diferencias constantes):
+
+| Playa | Pleamar | Bajamar | Usado | Escala |
+|---|---|---|---|---|
+| Mehuín | −7 | −11 | −9 min | 0,94 |
+| Maiquillahue | −7 | −9 | −8 | 0,94 |
+| Pilolcura | −4 | −6 | −5 | 0,95 |
+| Curiñanco | −4 | −4 | −4 | 0,95 |
+| Calfuco | −3 | −4 | −4 | 0,95 |
+| Niebla / Los Molinos | −1 | −1 | −1 | 0,99 |
+| Corral | 0 | 0 | 0 | 1 |
+| Chaihuín | +9 | +7 | +8 | 1,17 |
+| Hueicolla | +22 | +18 | +20 | 1,43 |
+
+No están validadas con mediciones (solo hay mareógrafo en Corral). Valdivia ciudad se dejó fuera: la tabla le da la misma
+hora que la costa, lo que no es creíble río arriba.
+
+## Mareógrafo en vivo
+
+- Estación IOC `corr` (−39,887; −73,427), sensores radar (`rad`) y presión (`prs`) cada 1 min. La app usa solo `rad`.
+- API JSON con CORS abierto: `https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=corr&format=json&timestart=YYYY-MM-DDTHH:MM&timestop=...` (UTC).
+  No filtra por sensor ni comprime: un día son ~220 kB. `Obs.load` baja el día una vez y después, cada 4–5 min, solo lo nuevo.
+  `bgraph.php` (tabla HTML) no tiene CORS. Los datos llegan con 5–10 min de atraso.
+- Limpieza en el navegador: lecturas a más de 10 cm de la mediana de ±7 min fuera; media móvil de ±10 min.
+- Residuo "ahora" = promedio de medido − tabla de Corral en las últimas 2 h. Si pasa de 5 cm, la tarjeta muestra entre
+  paréntesis las próximas alturas con esa diferencia (persistencia, útil unas 12 h).
+- Pleamar o bajamar medida = centro del tramo en que el nivel estuvo a menos de 3 cm del extremo, buscando ±150 min alrededor
+  de la predicha. En otras playas se muestra llevada con el mismo desfase y escala.
+
+## Altura esperada (presión + mareógrafo)
+
+- `esperado(t)` en `js/app.js`: k·(P(t) − P_ref) + (residuo medido ahora − k·(P_ahora − P_ref))·exp(−Δt/τ), en Corral, y se
+  multiplica por la escala de la playa. P = `pressure_msl` de Open-Meteo para la playa elegida. Constantes en `modelo.meteo`,
+  calculadas por `fit_observado.py` contra ERA5 (archive-api de Open-Meteo): con los tres años k = −1,6 cm/hPa (más que el
+  barómetro inverso de 1 cm/hPa, porque las bajas traen viento que empuja agua a la costa), P_ref = 1017,7 hPa, y la presión
+  explica el 52 % del residuo.
+- Prueba con un año (dic 2025 – nov 2026, k = −1,41) y la presión de ERA5 como si fuera un pronóstico perfecto, error rms del nivel:
+  a 6 h, tabla 11,0 / persistencia 4,5 / presión + resto 3,7 cm; a 24 h, 11,0 / 8,6 / 5,2; a 72 h, 11,1 / 12,1 / 7,2.
+  τ = 72 h (con 24, 48, 72 y 96 h la diferencia es de pocos milímetros). Con pronóstico real el error será algo mayor.
+- La lluvia de los 7 días previos casi no agrega (R² 0,48 → 0,50), así que no se usa.
 
 ## Observaciones de terreno (Rodrigo)
 
-- **1 dic 2026, Curiñanco.** Tabla: pleamar 18:57 (1,0 m). Mareógrafo: el agua siguió subiendo hasta ~18:20, quedó
+- **1 dic 2026, Curiñanco.** Tabla v1: pleamar 18:57 (1,0 m). Mareógrafo: el agua siguió subiendo hasta ~18:20, quedó
   casi plana entre 18:20 y 19:40 (máximo a las 18:40, ~1,14 m en la escala de la tabla, o sea más alta que lo previsto) y
   bajó de forma sostenida después de las 19:40.
   A las 18:30 Rodrigo "la vio bajar", pero eran las series de olas en la meseta de la pleamar. Cerca de las 19:00 se veía más alta.
 - **Capturas del 1 dic, entre 19:00 y 20:00:** 2 corvinas (3 y 6 kg). Una más grande cortó la araña y otra salió mal enganchada.
-  Eso es pleamar +0:34. Es el registro semilla de la bitácora (`SEMILLA` en `js/app.js`) y deja `mareaMu` calibrado en ~+0,5 h.
+  Es el registro semilla de la bitácora (`SEMILLA` en `js/app.js`). Con el modelo v2 queda en pleamar +0:37 y deja mu en +0:33 ± 47 min.
 - Patrón que sugiere: el mejor pique está al final de la meseta de pleamar y al comienzo de la vaciante, y la hora se corre
   ~50–60 min por día.
 
@@ -90,23 +142,32 @@ Promedio ponderado de 0 a 100 de los factores disponibles (pesos por defecto):
 - **Solunar (10):** culminaciones de la luna (σ 60 min) y salida o puesta (0,7, σ 35). Tiene poca evidencia; por eso pesa poco.
 - **Viento y mar (20):** tendencia de la presión en 3 h, altura de ola y viento. Avisa si la ola pasa de 3 m o las ráfagas de 50 km/h.
 
-Calibración: con la bitácora activa, `mareaMu` = (4 × 0,5 + Σ peces × Δh) / (4 + Σ peces), donde peces = capturas + 0,5 × perdidas,
-y solo cuenta la especie elegida en Ajustes (por defecto corvina).
+**Calibración con la bitácora (`Bite.calibrate`).** Cada registro es una salida: `desde`–`hasta` es el tiempo pescando y
+puede no tener capturas. Los peces se modelan como un proceso de Poisson con tasa λ·g(t), g = 0,15 + 0,85·factorMarea(t; mu),
+mientras se pesca. Una captura con hora exacta aporta log g(t); una sin hora, log ∫g sobre la salida (solo se sabe que fue en
+ella); las perdidas cuentan 0,5 y van sin hora. λ tiene previa Gamma(1, 2 h) y se integra; mu tiene previa normal centrada en el
+`mareaMu` de Ajustes con 1 h de desviación. Se evalúa la posterior de mu en una grilla de −3 a +3 h y se usa su media; la app
+muestra también la desviación. Las horas pescadas sin pique alejan a mu de esa fase. Solo cuentan los registros de la especie
+elegida en Ajustes (por defecto corvina). Cada registro usa la marea de su propia playa.
+
+**Formulario.** "+ Captura ahora" agrega una fila con la hora actual si la salida está en curso (si no, vacía) y estira
+`desde`–`hasta` para que contengan las horas de captura. Cada salida se puede editar (✎) o borrar (✕); al editar se conserva
+su `id` y su `lugar`. Las capturas con hora salen como puntos verdes en el gráfico del día y en la bitácora con su fase de marea
+y su índice.
 
 ## Fuentes y limitaciones del entorno
 
-- tablademareas.com y tides4fishing.com son del mismo proveedor (NAUTIDE). Curiñanco es Bahía de Corral −2 min, con las mismas alturas.
-  No sirven para validarse una con otra.
-- La tabla oficial del SHOA no respondió desde el sandbox. El SHOA publica gratis en línea 3 meses de pronóstico (mes anterior, actual y siguiente).
-- Desde el shell del sandbox no se llega a open-meteo.com, valderramar.github.io ni el IOC. Para verificar el sitio publicado usa WebFetch.
-- GitHub desde la sesión: se puede hacer push después de `add_repo` con acceso push. No se pueden crear repos ni activar Pages por la API.
+- tablademareas.com y tides4fishing.com son del mismo proveedor (NAUTIDE). Sirven para desfases entre playas, no para validar.
+  Su tabla mensual se lee de los bloques `tabla_mareas_marea` del HTML (alturas con coma decimal).
+- La tabla oficial del SHOA no respondió desde el sandbox de claude.ai. El SHOA publica gratis en línea 3 meses de pronóstico.
+- Desde el sandbox de claude.ai no se llega a open-meteo.com, valderramar.github.io ni el IOC; desde el PC de Rodrigo (Claude Code) sí.
+- Bajar un mes del IOC toma 1–3 min (~6 MB). Para reajustar: `python tools/fit_observado.py ... --cache <carpeta>` guarda los meses.
 
 ## Pendientes e ideas
 
-1. Confirmar en el teléfono que "Viento y mar" muestra datos reales y que el factor clima entra al índice.
-2. Reajustar el modelo con más meses (p. ej. enero de 2027) y validar contra el mareógrafo. Evaluar agregar Sa/Ssa para el nivel medio estacional.
-3. Usar en la calibración las salidas sin capturas como negativos. Hoy `Bite.calibrate` las ignora.
+1. Ver la v2 en el teléfono después de publicarla: mareógrafo en la tarjeta "ahora", columna "Medido" en días pasados, playas nuevas.
+2. Reajustar cada año con el año completo más reciente y revisar si SA cambia mucho.
+3. Validar los desfases de las playas con observaciones propias (hora en que el agua deja de subir en la playa).
 4. Sincronizar la bitácora entre teléfonos (p. ej. Supabase). Hoy vive solo en localStorage, con exportar e importar JSON.
-5. Agregar más lugares de la costa (Pilolcura, Los Molinos, Calfuco, Chaihuín, Mehuín) con su corrección de hora.
-6. Cuando haya ≥10 salidas registradas, revisar los pesos del índice con los datos.
-7. Mostrar el nivel observado del mareógrafo en la app, si el IOC permite CORS (no verificado).
+5. Cuando haya ≥10 salidas registradas, revisar los pesos del índice con los datos.
+6. Medir la altura esperada con pronósticos reales de presión (no ERA5): guardar unos días de pronóstico y compararlos con el mareógrafo.

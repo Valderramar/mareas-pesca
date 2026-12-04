@@ -1,9 +1,9 @@
 /* Modo sin conexión: guarda la app en caché. Las mareas se calculan en el teléfono,
  * así que funcionan en la playa sin señal; el clima necesita internet. */
-var CACHE = 'mareas-pesca-v1';
+var CACHE = 'mareas-pesca-v2';
 var ARCHIVOS = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  'js/vendor/suncalc.js', 'js/time.js', 'js/tide.js', 'js/modelo.js', 'js/astro.js', 'js/weather.js', 'js/bite.js', 'js/app.js'
+  'js/vendor/suncalc.js', 'js/time.js', 'js/tide.js', 'js/modelo.js', 'js/astro.js', 'js/weather.js', 'js/obs.js', 'js/bite.js', 'js/app.js'
 ];
 
 self.addEventListener('install', function (e) {

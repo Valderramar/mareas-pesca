@@ -2,7 +2,7 @@
   --bg: #f3f6f7; --card: #ffffff; --ink: #14262e; --muted: #5d7078; --line: #d9e2e5;
   --accent: #00796b; --accent-ink: #ffffff; --water: #4fa3c7; --water-fill: rgba(79, 163, 199, 0.18);
   --night: rgba(20, 38, 46, 0.07); --warn: #b5541c; --good: #1b7f3b;
-  --hdr: #0b3d4d; --hdr-ink: #e9f4f6;
+  --hdr: #0b3d4d; --hdr-ink: #e9f4f6; --obs: #c2571a;
   font-size: 16px;
 }
 @media (prefers-color-scheme: dark) {
@@ -10,7 +10,7 @@
     --bg: #0d1518; --card: #15232a; --ink: #e4eef1; --muted: #93a8b0; --line: #26373e;
     --accent: #3fbfaa; --accent-ink: #05201b; --water: #6cc3e6; --water-fill: rgba(108, 195, 230, 0.16);
     --night: rgba(0, 0, 0, 0.28); --warn: #f0a070; --good: #6fd08e;
-    --hdr: #0a2a35;
+    --hdr: #0a2a35; --obs: #f29a5c;
   }
 }
 * { box-sizing: border-box; }
@@ -65,9 +65,27 @@ tr.sel { background: var(--water-fill); }
 .aviso { color: var(--warn); font-weight: 600; font-size: .85rem; }
 .reg { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; justify-content: space-between; }
 .reg button { padding: 2px 8px; font-size: .8rem; }
+.reg .acciones { display: flex; flex-direction: column; gap: 6px; }
+.reg.editando { background: var(--water-fill); }
+.capturas { margin-top: 10px; }
+.lbl-cap { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+.fila-cap { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.fila-cap .n { font-size: .8rem; color: var(--muted); text-align: right; }
+.fila-cap button { padding: 6px 10px; }
+#addCaptura { width: 100%; }
+#cancelarEdicion { width: 100%; margin-top: 6px; }
+.cap-lista { font-size: .85rem; margin: 2px 0; }
 .slider { display: grid; grid-template-columns: 9.5em 1fr 3.5em; gap: 8px; align-items: center; margin: 6px 0; font-size: .85rem; }
 .slider input { width: 100%; }
 details summary { cursor: pointer; font-weight: 600; }
 .texto p { font-size: .9rem; }
 svg text { font-family: system-ui, sans-serif; }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .75rem; color: var(--muted); margin-top: 2px; }
+.leyenda .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.leyenda .tabla { border-color: var(--water); }
+.leyenda .medido { border-color: var(--obs); }
+.leyenda .esperado { border-color: var(--obs); border-top-style: dashed; }
+.leyenda .pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); vertical-align: middle; margin-right: 5px; }
+.mareografo { font-size: .85rem; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.mareografo .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--obs); margin-right: 6px; }
 footer { text-align: center; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); }

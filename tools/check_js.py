@@ -18,7 +18,7 @@ ms = [int(t.timestamp() * 1000) for t in times]
 d0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
 js = f"""
-const T = require('{root}/js/tide.js');
+const T = require('{root.as_posix()}/js/tide.js');
 const m = {json.dumps(m)};
 const p = new T.Predictor(m);
 const ms = {json.dumps(ms)};
