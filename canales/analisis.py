@@ -1,0 +1,217 @@
+"""Detección de canales de retorno en Playa Curiñanco con varias pasadas de Sentinel-2.
+
+Idea: con olas, la rompiente es una franja de espuma blanca. Donde hay un canal (más hondo) las olas no rompen y el agua
+oscura llega cerca de la orilla. Se mide, fila por fila del raster (cada fila = 10 m de playa en sentido norte-sur),
+cuánta espuma hay en los primeros 250 m desde la orilla de cada fecha. Poca espuma = canal. El puntaje se normaliza
+dentro de cada fecha (z) porque el tamaño del mar cambia; los canales que se repiten en varias fechas son los confiables.
+"""
+import json
+import math
+
+import numpy as np
+from rasterio.transform import Affine
+from rasterio.warp import transform as rtransform
+from scipy.ndimage import median_filter, uniform_filter1d
+from scipy.signal import find_peaks
+
+import config as C
+from s2 import cargar
+
+R_TIERRA = 6371008.8
+
+
+# ---------------------------------------------------------------- geometría
+def ll2px(meta, lat, lon):
+    xs, ys = rtransform('EPSG:4326', meta['crs'], [lon], [lat])
+    col, fila = ~Affine(*meta['transform']) * (xs[0], ys[0])
+    return col, fila
+
+
+def px2ll(meta, col, fila):
+    x, y = Affine(*meta['transform']) * (col, fila)
+    lons, lats = rtransform(meta['crs'], 'EPSG:4326', [x], [y])
+    return lats[0], lons[0]
+
+
+def dist_m(a, b):
+    """Distancia (m) entre dos (lat, lon)."""
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * R_TIERRA * math.asin(math.sqrt(h))
+
+
+def km_desde_norte(ll):
+    return dist_m(C.NORTE, ll) / 1000
+
+
+# ---------------------------------------------------------------- imagen
+def color_verdadero(b, alto=0.14, gamma=0.7):
+    """RGB 8 bits. Earth Search v1 entrega reflectancia × 10000 ya armonizada (sin el offset de −1000)."""
+    rgb = np.dstack([b['red'], b['green'], b['blue']]) / 10000.0
+    return (np.clip(rgb / alto, 0, 1) ** gamma * 255).astype(np.uint8)
+
+
+def _arena(b):
+    return (b['red'] > 700) & (b['red'] > 1.02 * b['blue']) & (b['nir'] > 900)
+
+
+# ---------------------------------------------------------------- línea de costa de referencia
+def linea_referencia(b, meta):
+    """Línea suave cerca de la orilla, una columna (float) por fila entre los extremos de la arena."""
+    cn, fn = ll2px(meta, *C.NORTE)
+    cs, fs = ll2px(meta, *C.SUR)
+    filas = np.arange(int(fn) - 2, int(fs) + 3)
+    guia = lambda f: cn + (cs - cn) * (f - fn) / (fs - fn) + 5
+    arena = _arena(b)
+    fx, cx = [], []
+    for f in filas:
+        g = int(guia(f))
+        lo, hi = max(g - 45, 0), min(g + 25, arena.shape[1] - 3)
+        for c in range(lo, hi):
+            if arena[f, c] and arena[f, c:c + 3].sum() >= 2:
+                fx.append(f); cx.append(c); break
+    x, y = np.array(fx, float), np.array(cx, float)
+    ok = np.ones_like(x, bool)
+    for _ in range(5):          # polinomio robusto: descarta saltos (estero, bancos con sedimento)
+        p = np.polyfit(x[ok], y[ok], 6)
+        res = y - np.polyval(p, x)
+        ok = np.abs(res) < max(3, 2.5 * np.std(res[ok]))
+    return {int(f): float(np.polyval(p, f)) for f in filas}
+
+
+def enderezar(arr3, ref, filas, mar=C.MAR_PX, tierra=C.TIERRA_PX):
+    """Franja alineada a la referencia: columna `mar` = línea de referencia, izquierda = mar."""
+    out = np.zeros((len(filas), mar + tierra) + arr3.shape[2:], arr3.dtype)
+    for i, f in enumerate(filas):
+        c0 = int(round(ref[f])) - mar
+        a, z = max(c0, 0), min(c0 + mar + tierra, arr3.shape[1])
+        out[i, a - c0:z - c0] = arr3[f, a:z]
+    return out
+
+
+# ---------------------------------------------------------------- métricas por fecha
+def medir_fecha(item_id, ref, filas):
+    b, meta = cargar(item_id)
+    st = enderezar(np.dstack([b['red'], b['green'], b['blue']]), ref, filas)
+    R, B = st[..., 0], st[..., 2]
+    arena = (R > 700) & (R > 1.02 * B)
+    espuma = np.clip((st.min(axis=2) - 400) / 2100, 0, 1)
+    orilla = np.full(len(filas), np.nan)
+    e250 = np.full(len(filas), np.nan)
+    for i in range(len(filas)):
+        for j in range(30, st.shape[1] - 2):
+            if arena[i, j] and arena[i, j + 1]:
+                orilla[i] = j
+                o = int(j)
+                e250[i] = espuma[i, max(o - C.BANDA_PX, 0):o].mean()
+                break
+    # Nubes: el SCL marca la espuma como nube, así que se miden al lado de la rompiente:
+    # una franja de tierra (30–400 m) y mar afuera (600–1200 m). Manda la peor de las dos.
+    nub = np.isin(b['scl'], C.SCL_NUBES)
+    tierra = [nub[f, int(round(ref[f])) + 3:int(round(ref[f])) + 40].mean() for f in filas]
+    afuera = [nub[f, max(int(round(ref[f])) - 120, 0):int(round(ref[f])) - 60].mean() for f in filas]
+    nubes = float(max(np.mean(tierra), np.mean(afuera)))
+    relleno = np.where(np.isnan(e250), np.nanmean(e250), e250)
+    puntaje = 1 - uniform_filter1d(relleno, 3)
+    z = (puntaje - puntaje.mean()) / puntaje.std()
+    return dict(id=item_id, fecha=meta['fecha'], nubes=nubes, espuma=float(np.nanmean(e250)),
+                z=z, orilla=orilla, franja=st)
+
+
+def usable(m):
+    if m['nubes'] > C.NUBES_MAX:
+        return False, f"nubes {m['nubes']:.0%}"
+    if m['espuma'] > C.ESPUMA_SATURADA:
+        return False, f"mar muy grande (espuma {m['espuma']:.0%})"
+    return True, ''
+
+
+# ---------------------------------------------------------------- candidatos
+def analizar(ids):
+    """ids: pasadas en caché, la más reciente primero. Devuelve dict con fechas, candidatos y datos para la revisión."""
+    b0, meta0 = cargar(ids[0])
+    ref = linea_referencia(b0, meta0)
+    filas = sorted(ref)
+    medidas = [medir_fecha(i, ref, filas) for i in ids]
+    for m in medidas:
+        m['usada'], m['motivo'] = usable(m)
+    usadas = [m for m in medidas if m['usada']]
+    if not usadas:
+        raise SystemExit('Ninguna fecha sirve (nubes o mar saturado).')
+    ultima = usadas[0]
+    Z = np.array([m['z'] for m in usadas])
+    P = Z.mean(axis=0)
+    sP, sU = uniform_filter1d(P, 3), uniform_filter1d(ultima['z'], 3)
+    picos = set(find_peaks(sP, distance=12, prominence=0.3)[0])
+    picos |= set(p for p in find_peaks(sU, distance=12, prominence=0.8)[0] if sU[p] >= C.Z_ACTIVO)
+    picos = sorted(picos)
+    fusion = []
+    for p in picos:                      # fusiona picos a menos de 80 m
+        if fusion and p - fusion[-1] < 8:
+            if sP[p] > sP[fusion[-1]]:
+                fusion[-1] = p
+        else:
+            fusion.append(p)
+    cands = []
+    for p in fusion:
+        f = filas[p]
+        zs = [float(Z[k, max(p - 1, 0):p + 2].max()) for k in range(len(usadas))]
+        n = sum(z > C.Z_PRESENTE for z in zs)
+        activo = zs[0] >= C.Z_ACTIVO
+        constante = n >= math.ceil(C.FRAC_CONSTANTE * len(usadas))
+        if activo and constante and P[p] >= C.P_MEJOR:
+            clase = 'mejor'
+        elif constante:
+            clase = 'constante'
+        elif zs[0] >= C.Z_SOLO_ACTIVO:
+            clase = 'activo'
+        else:
+            clase = None
+        if clase is None:
+            continue
+        ll = px2ll(meta0, ref[f], f + 0.5)
+        cands.append(dict(fila=f, km=round(km_desde_norte(ll), 2), lat=round(ll[0], 6), lon=round(ll[1], 6),
+                          clase=clase, persistencia=round(float(P[p]), 2), fechas_con_canal=n,
+                          fechas_usadas=len(usadas), z_por_fecha=dict(zip([m['fecha'] for m in usadas],
+                                                                          [round(z, 1) for z in zs]))))
+    return dict(ref=ref, filas=filas, meta=meta0, ultima=ultima['id'], medidas=medidas, candidatos=cands)
+
+
+def zonas_desde_candidatos(res):
+    """Arma un JSON de zonas (mismo formato que zonas/*.json) a partir de los candidatos automáticos."""
+    u = next(m for m in res['medidas'] if m['usada'])
+    n_us = sum(m['usada'] for m in res['medidas'])
+    fecha_txt = _fecha_corta(u['fecha'])
+    mejores, otros = [], []
+    for c in sorted(res['candidatos'], key=lambda c: -c['persistencia']):
+        km = f"{c['km']:.1f}".replace('.', ',')
+        if c['clase'] == 'mejor':
+            txt = f"Canal en {c['fechas_con_canal']} de {n_us} fechas y activo el {fecha_txt}."
+        elif c['clase'] == 'constante':
+            txt = f"Canal en {c['fechas_con_canal']} de {n_us} fechas, pero el {fecha_txt} se veía poco."
+        else:
+            txt = f"Activo el {fecha_txt}; aparece en {c['fechas_con_canal']} de {n_us} fechas."
+        z = dict(nombre=f'Canal km {km}', lat=c['lat'], lon=c['lon'], km=c['km'], por_que=txt,
+                 leyenda=f"{c['fechas_con_canal']} de {n_us} fechas" + (f", activo {fecha_txt}" if c['clase'] != 'constante' else ''))
+        (mejores if c['clase'] == 'mejor' else otros).append(z)
+    for i, z in enumerate(mejores, 1):
+        z['orden'] = i
+    return dict(fuente='automático (revisar con la hoja de revisión antes de usar)', item=u['id'], fecha_imagen=u['fecha'],
+                fechas_comparadas=[m['fecha'] for m in res['medidas'] if m['usada']],
+                mejores=mejores, otros=otros, estero=None)
+
+
+MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+
+def _fecha_corta(iso):
+    y, mo, d = iso.split('-')
+    return f'{int(d)} {MESES[int(mo) - 1]}'
+
+
+def guardar_candidatos(res, ruta):
+    datos = dict(ultima=res['ultima'],
+                 fechas=[dict(id=m['id'], fecha=m['fecha'], usada=bool(m['usada']), motivo=m['motivo'],
+                              nubes=round(m['nubes'], 3), espuma=round(m['espuma'], 3)) for m in res['medidas']],
+                 candidatos=res['candidatos'])
+    ruta.write_text(json.dumps(datos, indent=1, ensure_ascii=False), encoding='utf-8')

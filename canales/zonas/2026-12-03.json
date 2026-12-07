@@ -1,0 +1,88 @@
+{
+ "fuente": "revisado a mano el 6 dic 2026 (claude.ai): candidatos automáticos + revisión de las franjas de cada fecha",
+ "item": "S2B_18HXB_20261203_0_L2A",
+ "fecha_imagen": "2026-12-03",
+ "fechas_comparadas": [
+  "2026-12-03",
+  "2026-11-28",
+  "2026-11-13",
+  "2026-11-08",
+  "2026-10-24"
+ ],
+ "mejores": [
+  {
+   "orden": 1,
+   "nombre": "Canal km 2,2",
+   "lat": -39.739131,
+   "lon": -73.395342,
+   "km": 2.16,
+   "por_que": "Aparece en las 5 fechas (24 oct – 3 dic) y estaba activo el 3 dic. El más constante de toda la playa.",
+   "leyenda": "En las 5 fechas, activo el 3 dic"
+  },
+  {
+   "orden": 2,
+   "nombre": "Canal km 3,8 (sur)",
+   "lat": -39.753314,
+   "lon": -73.391632,
+   "km": 3.76,
+   "por_que": "Aparece en las 5 fechas y estaba activo el 3 dic, entre dos bancos de arena. Unos 230 m al norte de la laguna del estero.",
+   "leyenda": "En las 5 fechas, activo el 3 dic"
+  },
+  {
+   "orden": 3,
+   "nombre": "Canales km 1,2–1,4",
+   "lat": -39.731239,
+   "lon": -73.398027,
+   "km": 1.26,
+   "etiqueta": "1,2–1,4",
+   "desde": {
+    "lat": -39.730254,
+    "lon": -73.398452
+   },
+   "hasta": {
+    "lat": -39.732406,
+    "lon": -73.397661
+   },
+   "por_que": "Zona con canal en 4 de 5 fechas; el canal se corre entre km 1,2 y 1,4. Activo el 3 dic en km 1,2.",
+   "leyenda": "Canal que se corre, 4 de 5"
+  }
+ ],
+ "otros": [
+  {
+   "nombre": "Canal km 0,9",
+   "lat": -39.727744,
+   "lon": -73.399373,
+   "km": 0.86,
+   "por_que": "Muy marcado el 3 dic, pero aparece y desaparece (2 de 5 fechas)."
+  },
+  {
+   "nombre": "Canal km 2,9",
+   "lat": -39.745502,
+   "lon": -73.393532,
+   "km": 2.88,
+   "por_que": "Activo el 3 dic; intermitente (3 de 5 fechas)."
+  },
+  {
+   "nombre": "Canal km 3,4",
+   "lat": -39.749722,
+   "lon": -73.392485,
+   "km": 3.36,
+   "por_que": "Aparece en 4 de 5 fechas, pero el 3 dic estaba tapado por un banco (rompía encima)."
+  },
+  {
+   "nombre": "Canal km 4,6",
+   "lat": -39.7605,
+   "lon": -73.390043,
+   "km": 4.56,
+   "por_que": "4 de 5 fechas, cerca de las rocas del extremo sur. El 3 dic poco marcado."
+  }
+ ],
+ "estero": {
+  "nombre": "Laguna del estero",
+  "etiqueta": "Laguna estero",
+  "lat": -39.755131,
+  "lon": -73.390106,
+  "km": 3.99,
+  "nota": "Laguna del estero en la parte alta de la playa (km 4,0). En las 5 fechas aparece cerrada por la arena. Si se abre al mar, la boca suele atraer peces: revisa ahí."
+ }
+}

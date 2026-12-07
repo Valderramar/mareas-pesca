@@ -77,6 +77,7 @@ js/astro.js                    sol y luna (SunCalc)
 js/weather.js                  Open-Meteo (viento, presión, oleaje)
 sw.js, manifest.webmanifest    instalable y sin conexión
 tools/                         ajuste, verificación y pruebas
+canales/                       canales de retorno en Curiñanco con Sentinel-2 (Python, aparte de la app)
 ```
 
 ## Actualizar el modelo
@@ -87,5 +88,13 @@ tools/                         ajuste, verificación y pruebas
 3. `python tools/test_app.py <carpeta>` (prueba en Chrome sin cabeza, requiere Playwright) y revisa las capturas.
 4. Sube la versión de `CACHE` en `sw.js`.
 
+## Canales de retorno en Curiñanco
+
+`canales/` ubica los canales de retorno (pozones) de Playa Curiñanco con pasadas de Sentinel-2 y genera un KMZ para Google
+Earth y una imagen anotada de toda la playa. Vigente: pasada del 3 dic 2026
+([KMZ](canales/salidas/Curinanco_mejores_sectores_2026-12-03.kmz), [imagen](canales/salidas/Curinanco_mejores_sectores_2026-12-03.png)).
+Cómo actualizarlo y cómo funciona: [`canales/README.md`](canales/README.md).
+
 Créditos: SunCalc © Vladimir Agafonkin (BSD-2, `js/vendor/`). Pronóstico: [Open-Meteo](https://open-meteo.com). Mareógrafo:
-SHOA / IOC Sea Level Monitoring. Desfases entre playas: tablademareas.com.
+SHOA / IOC Sea Level Monitoring. Desfases entre playas: tablademareas.com. Imágenes: Copernicus Sentinel-2 (ESA), vía
+Earth Search de Element 84.
