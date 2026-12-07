@@ -59,6 +59,50 @@ marine = {"hourly": {
     "sea_surface_temperature": [13.2] * len(ts)}}
 
 
+# Pozones de Curiñanco (rama canales-datos): la lista viene desordenada a propósito, la app debe ordenarla por calidad.
+def pozon(r, km_, q, estado, n):
+    return {"rango": r, "km": km_, "lat": -39.74, "lon": -73.395, "calidad": q, "clase": "mejor", "estado": estado,
+            "fechas_con_canal": n, "fechas_usadas": 5, "z_ultima": 1.5}
+CANALES = [
+    {"version": 1, "generado": "2026-12-07T02:00:00Z", "playa": "Curiñanco",
+     "pasada": {"fecha": "2026-12-03", "hora_utc": "2026-12-03T14:53:57Z", "id": "S2B_18HXB_20261203_0_L2A"},
+     "fechas_usadas": ["2026-12-03", "2026-11-28", "2026-11-13", "2026-11-08", "2026-10-24"], "fechas_descartadas": [],
+     "pozones": [pozon(2, 2.16, 83, "marcado en la última pasada y se repite", 5),
+                 pozon(3, 0.85, 67, "marcado en la última pasada, aparece y desaparece", 2),
+                 pozon(1, 3.86, 90, "marcado en la última pasada y se repite", 4)],
+     "archivos": {"kmz": "ultimo.kmz", "imagen": "ultimo.png", "revision": "revision.png"}},
+    {"version": 1, "generado": "2026-12-08T02:00:00Z", "playa": "Curiñanco",
+     "pasada": {"fecha": "2026-12-08", "hora_utc": "2026-12-08T14:53:57Z", "id": "S2C_18HXB_20261208_0_L2A"},
+     "fechas_usadas": ["2026-12-08", "2026-12-03", "2026-11-28"], "fechas_descartadas": [],
+     "pozones": [pozon(1, 2.16, 88, "marcado en la última pasada y se repite", 3),
+                 pozon(2, 4.33, 71, "marcado en la última pasada y se repite", 3)],
+     "archivos": {"kmz": "ultimo.kmz", "imagen": "ultimo.png", "revision": "revision.png"}},
+]
+gh = {"datos": 0, "consultas_runs": 0, "dispatch": []}
+CORS = {"Access-Control-Allow-Origin": "*"}
+
+
+def github(route):
+    req, url = route.request, route.request.url
+    if req.method == "OPTIONS":
+        return route.fulfill(status=204, headers={**CORS, "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST"})
+    if "/contents/ultimo.json" in url:
+        return route.fulfill(json=CANALES[gh["datos"]], headers=CORS)
+    if url.endswith("/dispatches") and req.method == "POST":
+        gh["dispatch"].append((req.headers.get("authorization"), req.post_data))
+        return route.fulfill(status=204, body="", headers=CORS)
+    if "/actions/workflows/canales.yml/runs" in url:
+        gh["consultas_runs"] += 1
+        creado = datetime.fromtimestamp(time.time() + 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        listo = gh["consultas_runs"] >= 2
+        if listo:
+            gh["datos"] = 1
+        run = {"id": 1, "created_at": creado, "status": "completed" if listo else "in_progress",
+               "conclusion": "success" if listo else None, "html_url": "https://github.com/x/runs/1"}
+        return route.fulfill(json={"total_count": 1, "workflow_runs": [run]}, headers=CORS)
+    return route.fulfill(status=404, body="", headers=CORS)
+
+
 def mareografo(route):
     q = parse_qs(urlparse(route.request.url).query)
     a = datetime.strptime(q["timestart"][0], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp()
@@ -95,6 +139,9 @@ with sync_playwright() as p:
             pg.route("https://api.open-meteo.com/**", lambda r: r.fulfill(json=forecast))
             pg.route("https://marine-api.open-meteo.com/**", lambda r: r.fulfill(json=marine))
             pg.route("https://www.ioc-sealevelmonitoring.org/**", mareografo)
+            gh.update(datos=0, consultas_runs=0, dispatch=[])
+            pg.route("https://api.github.com/**", github)
+            pg.route("https://raw.githubusercontent.com/**", github)
         pg.goto("http://127.0.0.1:8765/index.html")
         pg.wait_for_selector("#svgDia")
         pg.wait_for_selector(".mareografo", timeout=20000)
@@ -103,6 +150,8 @@ with sync_playwright() as p:
         pg.mouse.click(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.4)
         pg.screenshot(path=str(out / f"app-{name}-arriba.png"))
         pg.screenshot(path=str(out / f"app-{name}-completa.png"), full_page=True)
+        if name == "oscuro" and not REAL:
+            pg.locator("#canales").screenshot(path=str(out / "canales-oscuro.png"))
         if name == "claro":
             leer = """() => ({
                 titulo: document.getElementById('tituloDia').textContent,
@@ -118,6 +167,35 @@ with sync_playwright() as p:
             print(json.dumps(info, ensure_ascii=False, indent=1))
             if not REAL:
                 assert "12 cm más alto" in info["ahora"] or "11 cm más alto" in info["ahora"] or "13 cm más alto" in info["ahora"], info["ahora"]
+            # pozones de Curiñanco: ordenados de mayor a menor calidad, y botón "Nueva pasada"
+            pg.wait_for_selector("#cnLista .pozon")
+            assert pg.locator("#canales").is_visible()
+            calidades = [int(x) for x in pg.locator("#cnLista .pill").all_text_contents()]
+            print("pozones (calidad):", calidades, "·", pg.locator("#cnInfo").inner_text())
+            assert calidades == sorted(calidades, reverse=True), calidades
+            if not REAL:
+                assert calidades == [90, 83, 67] and "km 3,9" in pg.locator("#cnLista .pozon").first.inner_text()
+                pg.locator("#canales").screenshot(path=str(out / "canales-claro.png"))
+                pg.click("#cnBoton")
+                assert "pega primero" in pg.locator("#cnEstado").inner_text()
+                pg.fill("#cnTokenIn", "github_pat_prueba")
+                pg.click("#cnTokenOk")
+                pg.click("#cnBoton")
+                pg.wait_for_function("document.getElementById('cnEstado').textContent.indexOf('Analizando') >= 0", timeout=10000)
+                print("botón:", pg.locator("#cnEstado").inner_text())
+                assert gh["dispatch"] and gh["dispatch"][0][0] == "Bearer github_pat_prueba", gh["dispatch"]
+                assert pg.locator("#cnBoton").is_disabled()
+                pg.clock.fast_forward(11000)
+                pg.wait_for_function("document.getElementById('cnEstado').textContent.indexOf('Ranking actualizado') >= 0", timeout=10000)
+                print("botón:", pg.locator("#cnEstado").inner_text(), "·", pg.locator("#cnInfo").inner_text())
+                calidades = [int(x) for x in pg.locator("#cnLista .pill").all_text_contents()]
+                assert calidades == [88, 71] and "8 dic" in pg.locator("#cnInfo").inner_text(), calidades
+                assert not pg.locator("#cnBoton").is_disabled()
+                pg.locator("#canales").screenshot(path=str(out / "canales-claro-actualizado.png"))
+                pg.select_option("#lugar", "mehuin")
+                assert pg.locator("#canales").is_hidden(), "la tarjeta solo va en Curiñanco"
+                pg.select_option("#lugar", "curinanco")
+                assert pg.locator("#canales").is_visible()
             n0 = len(pedidos)
             pg.clock.fast_forward("05:10")
             pg.wait_for_timeout(1500)

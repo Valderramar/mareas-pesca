@@ -82,6 +82,15 @@ def cargar(item_id):
     return bandas, json.loads(meta_p.read_text(encoding='utf-8'))
 
 
+def podar(conservar=20):
+    """Deja en la caché solo las `conservar` pasadas más recientes (el workflow la arrastra entre corridas)."""
+    ids = en_cache()
+    for viejo in ids[conservar:]:
+        for p in ruta(viejo):
+            p.unlink(missing_ok=True)
+    return ids[conservar:]
+
+
 def en_cache():
     """ids bajados, del más reciente al más antiguo."""
     metas = [json.loads(p.read_text(encoding='utf-8')) for p in CACHE.glob('*.json') if p.stem.startswith('S2')]

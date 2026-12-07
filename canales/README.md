@@ -7,7 +7,26 @@ para buscar corvina de orilla. Genera un **KMZ** para Google Earth y una imagen 
   (en el teléfono, desde Pages: `https://valderramar.github.io/mareas-pesca/canales/salidas/Curinanco_mejores_sectores_2026-12-03.kmz`).
 - **Imagen:** [`salidas/Curinanco_mejores_sectores_2026-12-03.png`](salidas/Curinanco_mejores_sectores_2026-12-03.png)
 
-## Resultado vigente (pasada del 3 dic 2026, comparada con 28 nov, 13 nov, 8 nov y 24 oct)
+## En la app: tarjeta "Pozones de Curiñanco" y botón "Nueva pasada"
+
+Con Curiñanco elegido, la app muestra los pozones **de mayor a menor calidad** (0–100), con su km, si estaba marcado en la
+última pasada, en cuántas fechas aparece, un enlace al mapa y los archivos (KMZ, imagen y hoja de revisión).
+
+- **Nueva pasada** lanza el workflow `.github/workflows/canales.yml` en GitHub (gratis, 2–4 min). Corre
+  `canales.py todo --n 8 --dias 90 --publicar publicar` y deja `ultimo.json`, `ultimo.kmz`, `ultimo.png` y `revision.png`
+  en la rama **`canales-datos`**, que se reescribe entera en cada corrida (no engorda `main`). La tarjeta sigue la corrida
+  y recarga el ranking al terminar; si cierras la app, retoma al abrirla.
+- El botón necesita un **token fine-grained** de GitHub: *Only select repositories → mareas-pesca*, permiso
+  *Actions: Read and write*, nada más. Se pega una vez en la tarjeta ("Token de GitHub para el botón") y queda solo en el
+  navegador (`localStorage`, clave `mareas.canales.v1`). Solo puede lanzar y leer corridas de este repo.
+- También se puede lanzar desde GitHub: *Actions → Canales Curiñanco → Run workflow*. El resumen de la corrida muestra la tabla.
+- La app lee el ranking con la API de contenidos de GitHub (sin token) y, si falla, desde `raw.githubusercontent.com`.
+
+**Calidad 0–100** (`calidad()` en `analisis.py`, pesos en `config.py`): 40 % qué tan marcado está en la última pasada
+(z / 2,5, tope 1), 40 % fracción de fechas en que aparece (z > 0,5) y 20 % persistencia (z medio / 1,2, tope 1).
+Con la pasada del 3 dic: km 3,9 → 90, km 2,2 → 83, km 0,9 → 67, km 4,3 → 67, km 2,9 → 59…
+
+## Resultado revisado a mano (pasada del 3 dic 2026, comparada con 28 nov, 13 nov, 8 nov y 24 oct)
 
 Kilómetros a lo largo de la playa desde el inicio de la arena junto a Punta Curiñanco (la playa mide ~4,7 km).
 
@@ -74,7 +93,9 @@ python canales/canales.py salidas zonas/<fecha>.json
 | `analisis.py` | Línea de referencia, franjas, puntajes, candidatos y zonas automáticas |
 | `salidas.py` | Imagen anotada, KMZ (con la imagen satelital como capa) y hoja de revisión |
 | `zonas/2026-12-03.json` | Zonas revisadas del 3 dic 2026 (fuente del KMZ vigente) |
-| `zonas/auto_*.json` | Zonas automáticas sin revisar |
+| `zonas/auto_*.json` | Zonas automáticas sin revisar (todos los pozones numerados por calidad) |
+| `../.github/workflows/canales.yml` | Workflow del botón: corre `todo --publicar` y publica en la rama `canales-datos` |
+| `../js/canales.js` | Tarjeta de la app: ranking, botón, token y seguimiento de la corrida |
 
 ## Limitaciones
 

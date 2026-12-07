@@ -215,6 +215,7 @@
     renderSemana();
     renderClima();
     renderBitacora();
+    if (window.Canales) Canales.mostrar(S.lugarId);
     $('fecha').value = T.dayKey(S.day);
     $('pie').textContent = 'Hora de Chile (' + T.utcLabel(Date.now()) + ') · modelo ajustado al mareógrafo de Corral · no apto para navegación';
   }
@@ -756,6 +757,7 @@
   setupNav();
   setupForm();
   renderAjustes();
+  if (window.Canales) Canales.iniciar($('canales'));
   render();
   refreshWeather();
   refreshObs();

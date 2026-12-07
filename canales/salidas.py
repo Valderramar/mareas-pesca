@@ -91,7 +91,7 @@ def imagen(zonas, ruta_png):
     b, meta = cargar(zonas['item'])
     ref = linea_referencia(b, meta)
     filas = sorted(ref)
-    c0 = int(min(ref.values())) - 110   # margen de mar a la izquierda para la leyenda
+    c0 = max(0, int(min(ref.values())) - 160)   # margen de mar a la izquierda para la leyenda
     c1 = int(max(ref.values())) + 40
     f0, f1 = filas[0] - 15, filas[-1] + 18
     tc = Image.fromarray(color_verdadero(b)[f0:f1, c0:c1])
@@ -121,7 +121,8 @@ def imagen(zonas, ruta_png):
         c, f = px((z['lat'], z['lon']))
         x, y = L.P(c - 4.5, f)
         L.anillo((x, y), 20, NARANJA, 4)
-        L.etiqueta((x - 28, y), f"km {km_txt(z['km'])}", NARANJA, 21)
+        txt = (f"{z['orden']}  " if z.get('orden') else '') + f"km {km_txt(z['km'])}"
+        L.etiqueta((x - 28, y), txt, NARANJA, 21)
     for ll, nom, dy in [(C.NORTE, 'Rincón N', 8), (C.SUR, 'Rincón S', 14)]:
         x, y = L.P(*px(ll))
         L.anillo((x, y), 22, VERDE, 4)
@@ -148,7 +149,9 @@ def imagen(zonas, ruta_png):
     # leyenda (mar abierto, a media altura)
     filas_ley = [(ORO, f"{z['orden']}  km {z.get('etiqueta') or km_txt(z['km'])}", z.get('leyenda', ''), True)
                  for z in zonas['mejores']]
-    filas_ley += [(NARANJA, 'Otros', 'Canales intermitentes', False), (VERDE, 'Rincones', 'Arena + roca', False)]
+    por_calidad = any(z.get('calidad') is not None for z in zonas['otros'])
+    filas_ley += [(NARANJA, 'Otros', 'Numerados por calidad' if por_calidad else 'Canales intermitentes', False),
+                  (VERDE, 'Rincones', 'Arena + roca', False)]
     alto = 16 + 46 + 60 * len(filas_ley) + 56
     lx0, ly0, lx1 = 12, int(H * 0.47), 412
     d.rounded_rectangle([lx0, ly0, lx1, ly0 + alto], 22, fill=(255, 255, 255, 242), outline=(0, 0, 0, 255), width=3)
@@ -233,10 +236,11 @@ def kmz(zonas, ruta_kmz):
                 f'<description><![CDATA[{desc}]]></description>'
                 f'<Point><coordinates>{fmt(la, lo)}</coordinates></Point></Placemark>')
 
-    mejores = ''.join(pm(f"★{z['orden']} {z['nombre']}", 'top', z['lat'], z['lon'],
+    cal = lambda z: f" · calidad {z['calidad']}" if z.get('calidad') is not None else ''
+    mejores = ''.join(pm(f"★{z['orden']} {z['nombre']}{cal(z)}", 'top', z['lat'], z['lon'],
                          f"<b>{z['nombre']}</b><br/>{z['por_que']}<br/>A ~{km_txt(z['km'])} km del extremo norte."
                          f"<br/><br/>{consejo}<br/><br/><i>{nota}</i>") for z in zonas['mejores'])
-    otros = ''.join(pm(z['nombre'], 'canal', z['lat'], z['lon'],
+    otros = ''.join(pm((f"{z['orden']} · " if z.get('orden') else '') + z['nombre'] + cal(z), 'canal', z['lat'], z['lon'],
                        f"<b>{z['nombre']}</b><br/>{z['por_que']}<br/>A ~{km_txt(z['km'])} km del extremo norte."
                        f"<br/><br/><i>{nota}</i>") for z in zonas['otros'])
     est = (pm('Rincón Norte', 'rincon', *C.NORTE, 'Inicio de la arena junto a Punta Curiñanco. '

@@ -73,6 +73,7 @@ js/tide.js                     predicción armónica (port de tools/tide.py)
 js/modelo.js                   constantes (generado desde data/modelo_corral.json)
 js/obs.js                      mareógrafo de Corral en vivo (IOC)
 js/bite.js                     índice de piques y calibración con la bitácora
+js/canales.js                  tarjeta de pozones de Curiñanco y botón "Nueva pasada"
 js/astro.js                    sol y luna (SunCalc)
 js/weather.js                  Open-Meteo (viento, presión, oleaje)
 sw.js, manifest.webmanifest    instalable y sin conexión
@@ -93,6 +94,8 @@ canales/                       canales de retorno en Curiñanco con Sentinel-2 (
 `canales/` ubica los canales de retorno (pozones) de Playa Curiñanco con pasadas de Sentinel-2 y genera un KMZ para Google
 Earth y una imagen anotada de toda la playa. Vigente: pasada del 3 dic 2026
 ([KMZ](canales/salidas/Curinanco_mejores_sectores_2026-12-03.kmz), [imagen](canales/salidas/Curinanco_mejores_sectores_2026-12-03.png)).
+En la app, con Curiñanco elegido, la tarjeta **Pozones de Curiñanco** los muestra de mayor a menor calidad, y el botón
+**Nueva pasada** lanza el análisis con la pasada más reciente en GitHub Actions (requiere pegar una vez un token de GitHub).
 Cómo actualizarlo y cómo funciona: [`canales/README.md`](canales/README.md).
 
 Créditos: SunCalc © Vladimir Agafonkin (BSD-2, `js/vendor/`). Pronóstico: [Open-Meteo](https://open-meteo.com). Mareógrafo:

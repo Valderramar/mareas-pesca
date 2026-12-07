@@ -32,4 +32,13 @@ FRAC_CONSTANTE = 0.75              # presente en al menos este porcentaje de las
 Z_SOLO_ACTIVO = 1.5                # un canal que no se repite entra solo si hoy está muy marcado
 P_MEJOR = 0.5                      # persistencia mínima (z medio entre fechas) para ser de los mejores
 
+# Calidad 0–100 de cada pozón (para ordenarlos de mejor a peor):
+#   40 % qué tan marcado está en la última pasada (z / Z_HOY_MAX, tope 1)
+#   40 % en cuántas de las fechas usadas aparece (fracción con z > Z_PRESENTE)
+#   20 % persistencia (z medio entre fechas / P_MAX, tope 1)
+PESO_HOY, PESO_PRESENCIA, PESO_PERSISTENCIA = 0.4, 0.4, 0.2
+Z_HOY_MAX = 2.5
+P_MAX = 1.2
+CALIDAD_ESTRELLA = 60              # los 3 primeros con al menos esta calidad van como ★ en el KMZ
+
 SCL_NUBES = (3, 8, 9, 10)          # sombra de nube, nube media, nube alta, cirro

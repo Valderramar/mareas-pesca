@@ -34,6 +34,7 @@ Claude Code en el PC de Rodrigo desde el 4 de diciembre) para seguir trabajando 
 | `js/obs.js` (`Obs`) | Mareógrafo de Corral (IOC): baja, limpia y suaviza el radar; residuo medido − tabla; pleamares y bajamares medidas |
 | `js/bite.js` (`Bite`) | Índice de piques, ventanas buenas y calibración con la bitácora |
 | `js/app.js` | Interfaz: tarjeta "ahora" con el mareógrafo, gráfico SVG, 7 días, clima, bitácora, ajustes. `LUGARES` define las playas |
+| `js/canales.js` (`Canales`) | Tarjeta "Pozones de Curiñanco": ranking por calidad y botón "Nueva pasada" (workflow de GitHub). Ver sección Canales |
 | `sw.js`, `manifest.webmanifest` | PWA que funciona sin conexión. Las mareas se calculan en el teléfono |
 | `tools/` | `tide.py` (referencia), `fit_observado.py` (ajuste al mareógrafo), `fit_harmonics.py` (ajuste a una tabla), `build_modelo.py`, `check_js.py`, `test_app.py` |
 | `data/` | `modelo_corral.json` (modelo vigente), `modelo_tabla_2026-12.json` (modelo v1, ajustado a la tabla) y `validacion.json` (validación del v1) |
@@ -46,9 +47,10 @@ Claude Code en el PC de Rodrigo desde el 4 de diciembre) para seguir trabajando 
 3. Prueba siempre con `python tools/test_app.py <carpeta>` (Playwright con `channel="chrome"`, APIs simuladas: el mareógrafo
    va 12 cm sobre la tabla y la prueba exige que la app lo diga) y revisa las capturas. `--real` usa las APIs verdaderas.
    Necesita `pip install playwright scipy numpy` y Chrome instalado.
-4. Cada vez que cambies archivos estáticos, **sube la versión de `CACHE` en `sw.js`** (hoy `mareas-pesca-v2`) y agrega ahí los archivos nuevos.
+4. Cada vez que cambies archivos estáticos, **sube la versión de `CACHE` en `sw.js`** (hoy `mareas-pesca-v3`) y agrega ahí los archivos nuevos.
 5. No cambies las claves de localStorage sin una migración: `mareas.bitacora.v1` (bitácora del usuario), `mareas.ajustes.v1`,
-   `mareas.lugar.v1`, `mareas.clima.v1` y `mareas.borrador.v1` (formulario a medio llenar, dura 24 h). Los ids de `LUGARES`
+   `mareas.lugar.v1`, `mareas.clima.v1`, `mareas.borrador.v1` (formulario a medio llenar, dura 24 h) y `mareas.canales.v1`
+   (token de GitHub y último ranking de pozones). Los ids de `LUGARES`
    también se guardan (`curinanco` y `corral` vienen de la v1): no los renombres.
    Registro de la bitácora: `{id, fecha, desde, hasta, lugar, especie, perdidas, carnada, notas, capturas: [{hora: 'HH:MM' | '', kg | null}],
    cantidad, pesos}`. `capturas` es de la v2; `cantidad` y `pesos` se siguen llenando, y los registros sin `capturas`
@@ -179,6 +181,17 @@ de Playa Curiñanco con Sentinel-2 y genera un **KMZ** para Google Earth y una i
   El automático coincide (km 2,16 y 3,86 como *mejor*). Una primera versión con el mosaico abr–jun 2026 y capturas del
   teléfono (6 dic, madrugada) quedó reemplazada: decía que el sur no tenía canales, y sí tiene.
 - Hecho en claude.ai el 6 dic 2026; el KMZ ya lo abrió Rodrigo en Google Earth del teléfono.
+- **Botón y tarjeta en la app (desde v3, 6 dic):** `js/canales.js` (`Canales.iniciar`, `Canales.mostrar`) arma la tarjeta
+  `#canales`, visible solo con Curiñanco: pozones **siempre de mayor a menor calidad** (la app vuelve a ordenar por `calidad`),
+  enlace a Google Maps por pozón, archivos y botón "Nueva pasada". El botón hace `workflow_dispatch` de
+  `.github/workflows/canales.yml` con un token fine-grained (Actions: lectura y escritura, solo este repo) guardado en
+  `localStorage` `mareas.canales.v1` (`{token, datos, cargado, corrida: {t0, url}}`), sigue la corrida cada 10 s y recarga.
+  El workflow publica `ultimo.json` / `ultimo.kmz` / `ultimo.png` / `revision.png` en la rama `canales-datos` (force-push,
+  un solo commit). La app lee `ultimo.json` con la API de contenidos (sin token) o desde raw.githubusercontent.com.
+- Calidad 0–100 = 40 % z en la última pasada (/2,5) + 40 % fracción de fechas con canal + 20 % persistencia (/1,2).
+  `ultimo.json` trae `pozones[]` con `rango`, `km`, `lat`, `lon`, `calidad`, `clase`, `estado`, `fechas_con_canal`, `fechas_usadas`.
+- `tools/test_app.py` simula GitHub (contenidos, dispatch y corridas) y exige que la lista salga ordenada por calidad, que el
+  dispatch lleve el token y que la tarjeta se oculte fuera de Curiñanco.
 
 ## Fuentes y limitaciones del entorno
 
@@ -198,4 +211,6 @@ de Playa Curiñanco con Sentinel-2 y genera un **KMZ** para Google Earth y una i
 5. Cuando haya ≥10 salidas registradas, revisar los pesos del índice con los datos.
 6. Medir la altura esperada con pronósticos reales de presión (no ERA5): guardar unos días de pronóstico y compararlos con el mareógrafo.
 7. Canales: actualizar con cada pasada despejada nueva (`python canales/canales.py todo`, revisar la hoja) y contrastar con
-   lo que Rodrigo vea en terreno. Idea: mostrar en la app el canal más cercano o un enlace al KMZ vigente (habría que subir `CACHE`).
+   lo que Rodrigo vea en terreno (hoy basta el botón "Nueva pasada" de la app).
+8. Canales: Rodrigo tiene que crear el token fine-grained y pegarlo en la tarjeta para usar el botón. Ideas: marcar en la
+   tarjeta el pozón más cercano a su GPS; anotar en la bitácora en qué pozón pescó para ver si la calidad predice capturas.
