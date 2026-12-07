@@ -11,120 +11,146 @@
  ],
  "mejores": [
   {
+   "orden": 1,
    "nombre": "Canal km 3,9",
    "lat": -39.754212,
    "lon": -73.39142,
    "km": 3.86,
-   "por_que": "Canal en 4 de 5 fechas y activo el 3 dic.",
-   "leyenda": "4 de 5 fechas, activo 3 dic",
-   "orden": 1
+   "calidad": 90,
+   "por_que": "Calidad 90/100 (puesto 1). Canal en 4 de 5 fechas; marcado en la última pasada y se repite (3 dic).",
+   "leyenda": "Calidad 90 · 4 de 5 fechas"
   },
   {
+   "orden": 2,
    "nombre": "Canal km 2,2",
    "lat": -39.739131,
    "lon": -73.395342,
    "km": 2.16,
-   "por_que": "Canal en 5 de 5 fechas y activo el 3 dic.",
-   "leyenda": "5 de 5 fechas, activo 3 dic",
-   "orden": 2
-  }
- ],
- "otros": [
-  {
-   "nombre": "Canal km 3,3",
-   "lat": -39.749453,
-   "lon": -73.39255,
-   "km": 3.33,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
+   "calidad": 83,
+   "por_que": "Calidad 83/100 (puesto 2). Canal en 5 de 5 fechas; marcado en la última pasada y se repite (3 dic).",
+   "leyenda": "Calidad 83 · 5 de 5 fechas"
   },
   {
-   "nombre": "Canal km 4,5",
-   "lat": -39.76032,
-   "lon": -73.390075,
-   "km": 4.55,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
-  },
-  {
-   "nombre": "Canal km 3,7",
-   "lat": -39.752596,
-   "lon": -73.391802,
-   "km": 3.68,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
-  },
-  {
-   "nombre": "Canal km 4,2",
-   "lat": -39.756996,
-   "lon": -73.390773,
-   "km": 4.18,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
-  },
-  {
-   "nombre": "Canal km 2,4",
-   "lat": -39.740746,
-   "lon": -73.394851,
-   "km": 2.35,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
-  },
-  {
+   "orden": 3,
    "nombre": "Canal km 0,8",
    "lat": -39.727655,
    "lon": -73.399409,
    "km": 0.85,
-   "por_que": "Activo el 3 dic; aparece en 2 de 5 fechas.",
-   "leyenda": "2 de 5 fechas, activo 3 dic"
-  },
+   "calidad": 67,
+   "por_que": "Calidad 67/100 (puesto 3). Canal en 2 de 5 fechas; marcado en la última pasada, aparece y desaparece (3 dic).",
+   "leyenda": "Calidad 67 · 2 de 5 fechas"
+  }
+ ],
+ "otros": [
   {
-   "nombre": "Canal km 1,4",
-   "lat": -39.732046,
-   "lon": -73.397733,
-   "km": 1.36,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
-  },
-  {
-   "nombre": "Canal km 2,9",
-   "lat": -39.745502,
-   "lon": -73.393532,
-   "km": 2.89,
-   "por_que": "Activo el 3 dic; aparece en 3 de 5 fechas.",
-   "leyenda": "3 de 5 fechas, activo 3 dic"
-  },
-  {
+   "orden": 4,
    "nombre": "Canal km 4,3",
    "lat": -39.758344,
    "lon": -73.390473,
    "km": 4.33,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
+   "calidad": 67,
+   "por_que": "Calidad 67/100 (puesto 4). Canal en 4 de 5 fechas; marcado en la última pasada y se repite (3 dic).",
+   "leyenda": "Calidad 67 · 4 de 5 fechas"
   },
   {
+   "orden": 5,
+   "nombre": "Canal km 2,9",
+   "lat": -39.745502,
+   "lon": -73.393532,
+   "km": 2.89,
+   "calidad": 59,
+   "por_que": "Calidad 59/100 (puesto 5). Canal en 3 de 5 fechas; marcado en la última pasada, aparece y desaparece (3 dic).",
+   "leyenda": "Calidad 59 · 3 de 5 fechas"
+  },
+  {
+   "orden": 6,
+   "nombre": "Canal km 2,4",
+   "lat": -39.740746,
+   "lon": -73.394851,
+   "km": 2.35,
+   "calidad": 58,
+   "por_que": "Calidad 58/100 (puesto 6). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 58 · 4 de 5 fechas"
+  },
+  {
+   "orden": 7,
    "nombre": "Canal km 2,6",
    "lat": -39.74263,
    "lon": -73.394307,
    "km": 2.56,
-   "por_que": "Canal en 4 de 5 fechas, pero el 3 dic se veía poco.",
-   "leyenda": "4 de 5 fechas"
+   "calidad": 56,
+   "por_que": "Calidad 56/100 (puesto 7). Canal en 4 de 5 fechas; marcado en la última pasada y se repite (3 dic).",
+   "leyenda": "Calidad 56 · 4 de 5 fechas"
   },
   {
+   "orden": 8,
+   "nombre": "Canal km 3,7",
+   "lat": -39.752596,
+   "lon": -73.391802,
+   "km": 3.68,
+   "calidad": 51,
+   "por_que": "Calidad 51/100 (puesto 8). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 51 · 4 de 5 fechas"
+  },
+  {
+   "orden": 9,
    "nombre": "Canal km 1,2",
    "lat": -39.730433,
    "lon": -73.398327,
    "km": 1.17,
-   "por_que": "Activo el 3 dic; aparece en 2 de 5 fechas.",
-   "leyenda": "2 de 5 fechas, activo 3 dic"
+   "calidad": 51,
+   "por_que": "Calidad 51/100 (puesto 9). Canal en 2 de 5 fechas; marcado en la última pasada, aparece y desaparece (3 dic).",
+   "leyenda": "Calidad 51 · 2 de 5 fechas"
   },
   {
+   "orden": 10,
+   "nombre": "Canal km 4,5",
+   "lat": -39.76032,
+   "lon": -73.390075,
+   "km": 4.55,
+   "calidad": 50,
+   "por_que": "Calidad 50/100 (puesto 10). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 50 · 4 de 5 fechas"
+  },
+  {
+   "orden": 11,
    "nombre": "Canal km 1,9",
    "lat": -39.736709,
    "lon": -73.396118,
    "km": 1.89,
-   "por_que": "Activo el 3 dic; aparece en 2 de 5 fechas.",
-   "leyenda": "2 de 5 fechas, activo 3 dic"
+   "calidad": 50,
+   "por_que": "Calidad 50/100 (puesto 11). Canal en 2 de 5 fechas; marcado en la última pasada, aparece y desaparece (3 dic).",
+   "leyenda": "Calidad 50 · 2 de 5 fechas"
+  },
+  {
+   "orden": 12,
+   "nombre": "Canal km 3,3",
+   "lat": -39.749453,
+   "lon": -73.39255,
+   "km": 3.33,
+   "calidad": 49,
+   "por_que": "Calidad 49/100 (puesto 12). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 49 · 4 de 5 fechas"
+  },
+  {
+   "orden": 13,
+   "nombre": "Canal km 1,4",
+   "lat": -39.732046,
+   "lon": -73.397733,
+   "km": 1.36,
+   "calidad": 48,
+   "por_que": "Calidad 48/100 (puesto 13). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 48 · 4 de 5 fechas"
+  },
+  {
+   "orden": 14,
+   "nombre": "Canal km 4,2",
+   "lat": -39.756996,
+   "lon": -73.390773,
+   "km": 4.18,
+   "calidad": 44,
+   "por_que": "Calidad 44/100 (puesto 14). Canal en 4 de 5 fechas; se repite, pero en la última pasada se veía poco (3 dic).",
+   "leyenda": "Calidad 44 · 4 de 5 fechas"
   }
  ],
  "estero": null

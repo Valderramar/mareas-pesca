@@ -171,34 +171,70 @@ def analizar(ids):
             continue
         ll = px2ll(meta0, ref[f], f + 0.5)
         cands.append(dict(fila=f, km=round(km_desde_norte(ll), 2), lat=round(ll[0], 6), lon=round(ll[1], 6),
-                          clase=clase, persistencia=round(float(P[p]), 2), fechas_con_canal=n,
-                          fechas_usadas=len(usadas), z_por_fecha=dict(zip([m['fecha'] for m in usadas],
-                                                                          [round(z, 1) for z in zs]))))
+                          clase=clase, activo=bool(activo), constante=bool(constante),
+                          estado=estado(activo, constante),
+                          calidad=calidad(zs[0], n, len(usadas), float(P[p])),
+                          persistencia=round(float(P[p]), 2), fechas_con_canal=n,
+                          fechas_usadas=len(usadas), z_ultima=round(zs[0], 1),
+                          z_por_fecha=dict(zip([m['fecha'] for m in usadas], [round(z, 1) for z in zs]))))
+    # siempre de mayor a menor calidad; a igual calidad, el más persistente primero
+    cands.sort(key=lambda c: (-c['calidad'], -c['persistencia']))
+    for i, c in enumerate(cands, 1):
+        c['rango'] = i
     return dict(ref=ref, filas=filas, meta=meta0, ultima=ultima['id'], medidas=medidas, candidatos=cands)
 
 
+def calidad(z_ultima, n_con_canal, n_fechas, persistencia):
+    """Calidad 0–100 de un pozón: marcado en la última pasada, en cuántas fechas aparece y persistencia (config.py)."""
+    hoy = min(max(z_ultima / C.Z_HOY_MAX, 0), 1)
+    presencia = n_con_canal / n_fechas
+    pers = min(max(persistencia / C.P_MAX, 0), 1)
+    return int(round(100 * (C.PESO_HOY * hoy + C.PESO_PRESENCIA * presencia + C.PESO_PERSISTENCIA * pers)))
+
+
+def estado(activo, constante):
+    if activo and constante:
+        return 'marcado en la última pasada y se repite'
+    if constante:
+        return 'se repite, pero en la última pasada se veía poco'
+    return 'marcado en la última pasada, aparece y desaparece'
+
+
 def zonas_desde_candidatos(res):
-    """Arma un JSON de zonas (mismo formato que zonas/*.json) a partir de los candidatos automáticos."""
+    """JSON de zonas (mismo formato que zonas/*.json) con todos los pozones numerados de mayor a menor calidad.
+    Los 3 primeros con calidad >= CALIDAD_ESTRELLA van como ★; el resto como "otros", con su número."""
     u = next(m for m in res['medidas'] if m['usada'])
     n_us = sum(m['usada'] for m in res['medidas'])
     fecha_txt = _fecha_corta(u['fecha'])
     mejores, otros = [], []
-    for c in sorted(res['candidatos'], key=lambda c: -c['persistencia']):
+    for c in res['candidatos']:                      # ya vienen ordenados por calidad
         km = f"{c['km']:.1f}".replace('.', ',')
-        if c['clase'] == 'mejor':
-            txt = f"Canal en {c['fechas_con_canal']} de {n_us} fechas y activo el {fecha_txt}."
-        elif c['clase'] == 'constante':
-            txt = f"Canal en {c['fechas_con_canal']} de {n_us} fechas, pero el {fecha_txt} se veía poco."
+        txt = (f"Calidad {c['calidad']}/100 (puesto {c['rango']}). Canal en {c['fechas_con_canal']} de {n_us} fechas; "
+               f"{c['estado']} ({fecha_txt}).")
+        z = dict(orden=c['rango'], nombre=f'Canal km {km}', lat=c['lat'], lon=c['lon'], km=c['km'],
+                 calidad=c['calidad'], por_que=txt, leyenda=f"Calidad {c['calidad']} · {c['fechas_con_canal']} de {n_us} fechas")
+        if len(mejores) < 3 and c['calidad'] >= C.CALIDAD_ESTRELLA and not otros:
+            mejores.append(z)
         else:
-            txt = f"Activo el {fecha_txt}; aparece en {c['fechas_con_canal']} de {n_us} fechas."
-        z = dict(nombre=f'Canal km {km}', lat=c['lat'], lon=c['lon'], km=c['km'], por_que=txt,
-                 leyenda=f"{c['fechas_con_canal']} de {n_us} fechas" + (f", activo {fecha_txt}" if c['clase'] != 'constante' else ''))
-        (mejores if c['clase'] == 'mejor' else otros).append(z)
-    for i, z in enumerate(mejores, 1):
-        z['orden'] = i
+            otros.append(z)
     return dict(fuente='automático (revisar con la hoja de revisión antes de usar)', item=u['id'], fecha_imagen=u['fecha'],
                 fechas_comparadas=[m['fecha'] for m in res['medidas'] if m['usada']],
                 mejores=mejores, otros=otros, estero=None)
+
+
+def resumen_app(res, generado):
+    """ultimo.json para la tarjeta de la app: pozones de mayor a menor calidad."""
+    u = next(m for m in res['medidas'] if m['usada'])
+    meta = json.loads((C.CACHE / f"{u['id']}.json").read_text(encoding='utf-8'))
+    return dict(version=1, generado=generado, playa='Curiñanco',
+                pasada=dict(fecha=u['fecha'], hora_utc=meta['datetime'], id=u['id']),
+                fechas_usadas=[m['fecha'] for m in res['medidas'] if m['usada']],
+                fechas_descartadas=[dict(fecha=m['fecha'], motivo=m['motivo']) for m in res['medidas'] if not m['usada']],
+                calidad='0–100: 40 % marcado en la última pasada, 40 % fechas en que aparece, 20 % persistencia',
+                pozones=[dict(rango=c['rango'], km=c['km'], lat=c['lat'], lon=c['lon'], calidad=c['calidad'],
+                              clase=c['clase'], estado=c['estado'], fechas_con_canal=c['fechas_con_canal'],
+                              fechas_usadas=c['fechas_usadas'], z_ultima=c['z_ultima']) for c in res['candidatos']],
+                archivos=dict(kmz='ultimo.kmz', imagen='ultimo.png', revision='revision.png'))
 
 
 MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']

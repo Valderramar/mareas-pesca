@@ -88,4 +88,16 @@ svg text { font-family: system-ui, sans-serif; }
 .leyenda .pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); vertical-align: middle; margin-right: 5px; }
 .mareografo { font-size: .85rem; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .mareografo .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--obs); margin-right: 6px; }
+/* pozones de Curiñanco */
+.pozones { list-style: none; margin: 8px 0 4px; padding: 0; }
+.pozon { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.pozon:last-child { border-bottom: 0; }
+.pozon .rango { display: inline-flex; width: 1.8em; height: 1.8em; border-radius: 50%; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+.pozon .btn { padding: 4px 10px; text-decoration: none; }
+#cnArchivos .btn { text-decoration: none; padding: 6px 10px; }
+.cn-estado { min-height: 1.4em; margin-top: 6px; }
+.cn-estado.aviso { color: var(--warn); }
+.cn-estado.ok { color: var(--good); font-weight: 600; }
+#cnToken { margin-top: 8px; }
+#cnToken ol { padding-left: 1.2em; margin: 4px 0; }
 footer { text-align: center; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); }

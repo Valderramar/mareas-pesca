@@ -6,6 +6,7 @@ Uso (desde la raíz del repo; en Windows `python`, en Linux/Mac `python3`):
   python canales/canales.py analizar               # candidatos + hoja de revisión + zonas automáticas
   python canales/canales.py salidas zonas/2026-12-03.json   # PNG y KMZ desde un JSON de zonas revisado
   python canales/canales.py todo --n 7             # bajar + analizar + salidas automáticas
+  python canales/canales.py todo --n 8 --publicar publicar   # lo que corre el workflow (archivos para la app)
 """
 import argparse
 import json
@@ -26,13 +27,14 @@ def cmd_buscar(a):
 
 
 def cmd_bajar(a):
-    from s2 import bajar, buscar
+    from s2 import bajar, buscar, podar
     items = buscar(a.desde, a.hasta, a.dias)
     items = [it for it in items if it.properties.get('eo:cloud_cover', 100) <= a.nubes_escena][:a.n]
     for it in items:
         bajar(it)
         m = json.loads((C.CACHE / f'{it.id}.json').read_text(encoding='utf-8'))
         print(f"{m['fecha']}  nubes en la ventana {m['nubes_ventana']:.1%}  sin datos {m['sin_datos']:.1%}  {it.id}")
+    podar()
 
 
 def cmd_analizar(a):
@@ -53,12 +55,33 @@ def cmd_analizar(a):
     ruta.write_text(json.dumps(zonas, indent=1, ensure_ascii=False), encoding='utf-8')
     for m in res['medidas']:
         print(f"{m['fecha']}  {'usada' if m['usada'] else 'fuera: ' + m['motivo']}")
-    print(f"\nCandidatos (km desde el inicio de la arena al norte):")
+    print(f"\nPozones de mayor a menor calidad (km desde el inicio de la arena al norte):")
     for c in res['candidatos']:
-        print(f"  km {c['km']:4.2f}  {c['clase']:9s}  persistencia {c['persistencia']:+.2f}  "
-              f"en {c['fechas_con_canal']}/{c['fechas_usadas']} fechas  {c['lat']:.6f},{c['lon']:.6f}")
+        print(f"  {c['rango']:2d}. km {c['km']:4.2f}  calidad {c['calidad']:3d}  {c['clase']:9s}  "
+              f"en {c['fechas_con_canal']}/{c['fechas_usadas']} fechas  z última {c['z_ultima']:+.1f}  {c['lat']:.6f},{c['lon']:.6f}")
     print(f"\nRevisión: {C.SALIDAS / f'revision_{fecha}.png'}\nZonas automáticas: {ruta}")
+    if getattr(a, 'publicar', None):
+        publicar(res, zonas, Path(a.publicar))
     return ruta
+
+
+def publicar(res, zonas, carpeta):
+    """Archivos para la app (rama canales-datos): ultimo.json, ultimo.kmz, ultimo.png y revision.png."""
+    import shutil
+    from datetime import datetime, timezone
+    from analisis import resumen_app
+    from salidas import imagen, kmz
+    carpeta.mkdir(parents=True, exist_ok=True)
+    generado = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+    datos = resumen_app(res, generado)
+    (carpeta / 'ultimo.json').write_text(json.dumps(datos, indent=1, ensure_ascii=False), encoding='utf-8')
+    imagen(zonas, carpeta / 'ultimo.png')
+    kmz(zonas, carpeta / 'ultimo.kmz')
+    shutil.copyfile(C.SALIDAS / f"revision_{datos['pasada']['fecha']}.png", carpeta / 'revision.png')
+    (carpeta / 'README.md').write_text(
+        '# Canales de Curiñanco · datos\n\nRama generada por el workflow `canales.yml` (se reescribe en cada corrida).\n'
+        f"Pasada del {datos['pasada']['fecha']}, generado {generado}.\n", encoding='utf-8')
+    print(f'Publicado en {carpeta}')
 
 
 def cmd_salidas(a):
@@ -77,8 +100,9 @@ def cmd_salidas(a):
 def cmd_todo(a):
     cmd_bajar(a)
     ruta = cmd_analizar(a)
-    a.zonas, a.sufijo = str(ruta), '_auto'
-    cmd_salidas(a)
+    if not a.publicar:
+        a.zonas, a.sufijo = str(ruta), '_auto'
+        cmd_salidas(a)
 
 
 def main():
@@ -91,8 +115,11 @@ def main():
         if nombre != 'buscar':
             s.add_argument('--n', type=int, default=7, help='cuántas pasadas bajar (default 7)')
             s.add_argument('--nubes-escena', type=float, default=60, help='descarta escenas con más %% de nubes')
+        if nombre == 'todo':
+            s.add_argument('--publicar', help='carpeta donde dejar ultimo.json/kmz/png para la app (workflow)')
     s = sub.add_parser('analizar')
     s.add_argument('--n', type=int, default=0, help='usar solo las n pasadas más recientes de la caché')
+    s.add_argument('--publicar', help='carpeta donde dejar ultimo.json/kmz/png para la app (workflow)')
     s = sub.add_parser('salidas')
     s.add_argument('zonas', help='JSON de zonas (p. ej. zonas/2026-12-03.json)')
     s.add_argument('--sufijo', default='')

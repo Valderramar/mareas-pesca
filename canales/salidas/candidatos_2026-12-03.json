@@ -56,76 +56,39 @@
    "motivo": "nubes 100%",
    "nubes": 1.0,
    "espuma": 0.837
+  },
+  {
+   "id": "S2A_18HXB_20261011_0_L2A",
+   "fecha": "2026-10-11",
+   "usada": false,
+   "motivo": "nubes 98%",
+   "nubes": 0.979,
+   "espuma": 0.761
   }
  ],
  "candidatos": [
   {
-   "fila": 199,
-   "km": 0.85,
-   "lat": -39.727655,
-   "lon": -73.399409,
-   "clase": "activo",
-   "persistencia": 0.64,
-   "fechas_con_canal": 2,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 2.5,
-    "2026-11-28": 0.2,
-    "2026-11-13": 1.2,
-    "2026-11-08": -0.7,
-    "2026-10-24": 0.3
-   }
-  },
-  {
-   "fila": 230,
-   "km": 1.17,
-   "lat": -39.730433,
-   "lon": -73.398327,
-   "clase": "activo",
-   "persistencia": 0.29,
-   "fechas_con_canal": 2,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 1.9,
-    "2026-11-28": 0.8,
-    "2026-11-13": 0.5,
-    "2026-11-08": -0.5,
-    "2026-10-24": 0.1
-   }
-  },
-  {
-   "fila": 248,
-   "km": 1.36,
-   "lat": -39.732046,
-   "lon": -73.397733,
-   "clase": "constante",
-   "persistencia": 0.6,
+   "fila": 495,
+   "km": 3.86,
+   "lat": -39.754212,
+   "lon": -73.39142,
+   "clase": "mejor",
+   "activo": true,
+   "constante": true,
+   "estado": "marcado en la última pasada y se repite",
+   "calidad": 90,
+   "persistencia": 1.05,
    "fechas_con_canal": 4,
    "fechas_usadas": 5,
+   "z_ultima": 2.8,
    "z_por_fecha": {
-    "2026-12-03": 0.4,
-    "2026-11-28": 1.6,
-    "2026-11-13": 0.6,
-    "2026-11-08": 1.4,
-    "2026-10-24": 0.5
-   }
-  },
-  {
-   "fila": 300,
-   "km": 1.89,
-   "lat": -39.736709,
-   "lon": -73.396118,
-   "clase": "activo",
-   "persistencia": 0.06,
-   "fechas_con_canal": 2,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 2.0,
-    "2026-11-28": -0.3,
-    "2026-11-13": 0.1,
-    "2026-11-08": -1.8,
-    "2026-10-24": 0.8
-   }
+    "2026-12-03": 2.8,
+    "2026-11-28": 1.1,
+    "2026-11-13": 2.6,
+    "2026-11-08": 0.4,
+    "2026-10-24": 0.6
+   },
+   "rango": 1
   },
   {
    "fila": 327,
@@ -133,135 +96,45 @@
    "lat": -39.739131,
    "lon": -73.395342,
    "clase": "mejor",
+   "activo": true,
+   "constante": true,
+   "estado": "marcado en la última pasada y se repite",
+   "calidad": 83,
    "persistencia": 0.95,
    "fechas_con_canal": 5,
    "fechas_usadas": 5,
+   "z_ultima": 1.7,
    "z_por_fecha": {
     "2026-12-03": 1.7,
     "2026-11-28": 0.8,
     "2026-11-13": 1.0,
     "2026-11-08": 1.0,
     "2026-10-24": 1.1
-   }
+   },
+   "rango": 2
   },
   {
-   "fila": 345,
-   "km": 2.35,
-   "lat": -39.740746,
-   "lon": -73.394851,
-   "clase": "constante",
-   "persistencia": 0.69,
-   "fechas_con_canal": 4,
+   "fila": 199,
+   "km": 0.85,
+   "lat": -39.727655,
+   "lon": -73.399409,
+   "clase": "activo",
+   "activo": true,
+   "constante": false,
+   "estado": "marcado en la última pasada, aparece y desaparece",
+   "calidad": 67,
+   "persistencia": 0.64,
+   "fechas_con_canal": 2,
    "fechas_usadas": 5,
+   "z_ultima": 2.5,
    "z_por_fecha": {
-    "2026-12-03": 0.9,
+    "2026-12-03": 2.5,
     "2026-11-28": 0.2,
     "2026-11-13": 1.2,
-    "2026-11-08": 0.7,
-    "2026-10-24": 0.9
-   }
-  },
-  {
-   "fila": 366,
-   "km": 2.56,
-   "lat": -39.74263,
-   "lon": -73.394307,
-   "clase": "constante",
-   "persistencia": 0.37,
-   "fechas_con_canal": 4,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 1.1,
-    "2026-11-28": 1.2,
-    "2026-11-13": 0.8,
-    "2026-11-08": 0.9,
-    "2026-10-24": -1.1
-   }
-  },
-  {
-   "fila": 398,
-   "km": 2.89,
-   "lat": -39.745502,
-   "lon": -73.393532,
-   "clase": "activo",
-   "persistencia": 0.56,
-   "fechas_con_canal": 3,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 1.6,
-    "2026-11-28": 0.3,
-    "2026-11-13": 0.6,
-    "2026-11-08": 1.0,
-    "2026-10-24": 0.5
-   }
-  },
-  {
-   "fila": 442,
-   "km": 3.33,
-   "lat": -39.749453,
-   "lon": -73.39255,
-   "clase": "constante",
-   "persistencia": 0.99,
-   "fechas_con_canal": 4,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": -0.2,
-    "2026-11-28": 1.5,
-    "2026-11-13": 1.7,
-    "2026-11-08": 1.0,
-    "2026-10-24": 1.5
-   }
-  },
-  {
-   "fila": 477,
-   "km": 3.68,
-   "lat": -39.752596,
-   "lon": -73.391802,
-   "clase": "constante",
-   "persistencia": 0.78,
-   "fechas_con_canal": 4,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 0.4,
-    "2026-11-28": 1.1,
-    "2026-11-13": 2.0,
-    "2026-11-08": 0.8,
-    "2026-10-24": 0.6
-   }
-  },
-  {
-   "fila": 495,
-   "km": 3.86,
-   "lat": -39.754212,
-   "lon": -73.39142,
-   "clase": "mejor",
-   "persistencia": 1.05,
-   "fechas_con_canal": 4,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": 2.8,
-    "2026-11-28": 1.1,
-    "2026-11-13": 2.6,
-    "2026-11-08": 0.4,
-    "2026-10-24": 0.6
-   }
-  },
-  {
-   "fila": 526,
-   "km": 4.18,
-   "lat": -39.756996,
-   "lon": -73.390773,
-   "clase": "constante",
-   "persistencia": 0.75,
-   "fechas_con_canal": 4,
-   "fechas_usadas": 5,
-   "z_por_fecha": {
-    "2026-12-03": -0.3,
-    "2026-11-28": 0.6,
-    "2026-11-13": 2.3,
-    "2026-11-08": 0.6,
-    "2026-10-24": 0.8
-   }
+    "2026-11-08": -0.7,
+    "2026-10-24": 0.3
+   },
+   "rango": 3
   },
   {
    "fila": 541,
@@ -269,16 +142,137 @@
    "lat": -39.758344,
    "lon": -73.390473,
    "clase": "constante",
+   "activo": true,
+   "constante": true,
+   "estado": "marcado en la última pasada y se repite",
+   "calidad": 67,
    "persistencia": 0.46,
    "fechas_con_canal": 4,
    "fechas_usadas": 5,
+   "z_ultima": 1.7,
    "z_por_fecha": {
     "2026-12-03": 1.7,
     "2026-11-28": 0.9,
     "2026-11-13": -0.8,
     "2026-11-08": 1.1,
     "2026-10-24": 0.5
-   }
+   },
+   "rango": 4
+  },
+  {
+   "fila": 398,
+   "km": 2.89,
+   "lat": -39.745502,
+   "lon": -73.393532,
+   "clase": "activo",
+   "activo": true,
+   "constante": false,
+   "estado": "marcado en la última pasada, aparece y desaparece",
+   "calidad": 59,
+   "persistencia": 0.56,
+   "fechas_con_canal": 3,
+   "fechas_usadas": 5,
+   "z_ultima": 1.6,
+   "z_por_fecha": {
+    "2026-12-03": 1.6,
+    "2026-11-28": 0.3,
+    "2026-11-13": 0.6,
+    "2026-11-08": 1.0,
+    "2026-10-24": 0.5
+   },
+   "rango": 5
+  },
+  {
+   "fila": 345,
+   "km": 2.35,
+   "lat": -39.740746,
+   "lon": -73.394851,
+   "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 58,
+   "persistencia": 0.69,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": 0.9,
+   "z_por_fecha": {
+    "2026-12-03": 0.9,
+    "2026-11-28": 0.2,
+    "2026-11-13": 1.2,
+    "2026-11-08": 0.7,
+    "2026-10-24": 0.9
+   },
+   "rango": 6
+  },
+  {
+   "fila": 366,
+   "km": 2.56,
+   "lat": -39.74263,
+   "lon": -73.394307,
+   "clase": "constante",
+   "activo": true,
+   "constante": true,
+   "estado": "marcado en la última pasada y se repite",
+   "calidad": 56,
+   "persistencia": 0.37,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": 1.1,
+   "z_por_fecha": {
+    "2026-12-03": 1.1,
+    "2026-11-28": 1.2,
+    "2026-11-13": 0.8,
+    "2026-11-08": 0.9,
+    "2026-10-24": -1.1
+   },
+   "rango": 7
+  },
+  {
+   "fila": 477,
+   "km": 3.68,
+   "lat": -39.752596,
+   "lon": -73.391802,
+   "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 51,
+   "persistencia": 0.78,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": 0.4,
+   "z_por_fecha": {
+    "2026-12-03": 0.4,
+    "2026-11-28": 1.1,
+    "2026-11-13": 2.0,
+    "2026-11-08": 0.8,
+    "2026-10-24": 0.6
+   },
+   "rango": 8
+  },
+  {
+   "fila": 230,
+   "km": 1.17,
+   "lat": -39.730433,
+   "lon": -73.398327,
+   "clase": "activo",
+   "activo": true,
+   "constante": false,
+   "estado": "marcado en la última pasada, aparece y desaparece",
+   "calidad": 51,
+   "persistencia": 0.29,
+   "fechas_con_canal": 2,
+   "fechas_usadas": 5,
+   "z_ultima": 1.9,
+   "z_por_fecha": {
+    "2026-12-03": 1.9,
+    "2026-11-28": 0.8,
+    "2026-11-13": 0.5,
+    "2026-11-08": -0.5,
+    "2026-10-24": 0.1
+   },
+   "rango": 9
   },
   {
    "fila": 563,
@@ -286,16 +280,114 @@
    "lat": -39.76032,
    "lon": -73.390075,
    "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 50,
    "persistencia": 0.94,
    "fechas_con_canal": 4,
    "fechas_usadas": 5,
+   "z_ultima": 0.1,
    "z_por_fecha": {
     "2026-12-03": 0.1,
     "2026-11-28": 1.8,
     "2026-11-13": 1.1,
     "2026-11-08": 1.5,
     "2026-10-24": 1.3
-   }
+   },
+   "rango": 10
+  },
+  {
+   "fila": 300,
+   "km": 1.89,
+   "lat": -39.736709,
+   "lon": -73.396118,
+   "clase": "activo",
+   "activo": true,
+   "constante": false,
+   "estado": "marcado en la última pasada, aparece y desaparece",
+   "calidad": 50,
+   "persistencia": 0.06,
+   "fechas_con_canal": 2,
+   "fechas_usadas": 5,
+   "z_ultima": 2.0,
+   "z_por_fecha": {
+    "2026-12-03": 2.0,
+    "2026-11-28": -0.3,
+    "2026-11-13": 0.1,
+    "2026-11-08": -1.8,
+    "2026-10-24": 0.8
+   },
+   "rango": 11
+  },
+  {
+   "fila": 442,
+   "km": 3.33,
+   "lat": -39.749453,
+   "lon": -73.39255,
+   "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 49,
+   "persistencia": 0.99,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": -0.2,
+   "z_por_fecha": {
+    "2026-12-03": -0.2,
+    "2026-11-28": 1.5,
+    "2026-11-13": 1.7,
+    "2026-11-08": 1.0,
+    "2026-10-24": 1.5
+   },
+   "rango": 12
+  },
+  {
+   "fila": 248,
+   "km": 1.36,
+   "lat": -39.732046,
+   "lon": -73.397733,
+   "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 48,
+   "persistencia": 0.6,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": 0.4,
+   "z_por_fecha": {
+    "2026-12-03": 0.4,
+    "2026-11-28": 1.6,
+    "2026-11-13": 0.6,
+    "2026-11-08": 1.4,
+    "2026-10-24": 0.5
+   },
+   "rango": 13
+  },
+  {
+   "fila": 526,
+   "km": 4.18,
+   "lat": -39.756996,
+   "lon": -73.390773,
+   "clase": "constante",
+   "activo": false,
+   "constante": true,
+   "estado": "se repite, pero en la última pasada se veía poco",
+   "calidad": 44,
+   "persistencia": 0.75,
+   "fechas_con_canal": 4,
+   "fechas_usadas": 5,
+   "z_ultima": -0.3,
+   "z_por_fecha": {
+    "2026-12-03": -0.3,
+    "2026-11-28": 0.6,
+    "2026-11-13": 2.3,
+    "2026-11-08": 0.6,
+    "2026-10-24": 0.8
+   },
+   "rango": 14
   }
  ]
 }
