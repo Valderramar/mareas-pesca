@@ -155,12 +155,38 @@ elegida en Ajustes (por defecto corvina). Cada registro usa la marea de su propi
 su `id` y su `lugar`. Las capturas con hora salen como puntos verdes en el gráfico del día y en la bitácora con su fase de marea
 y su índice.
 
+## Canales de retorno en Curiñanco (carpeta `canales/`, desde el 6 dic 2026)
+
+Proyecto aparte de la app (Python, no se sirve en la PWA ni entra en `sw.js`): ubica los **canales de retorno** (pozones)
+de Playa Curiñanco con Sentinel-2 y genera un **KMZ** para Google Earth y una imagen anotada. Detalle en `canales/README.md`.
+
+- Comandos (desde la raíz): `python canales/canales.py buscar | bajar | analizar | salidas <zonas.json> | todo`.
+  Dependencias en `canales/requirements.txt` (rasterio, pystac-client, scipy, numpy, pillow).
+- Datos: Earth Search (`earth-search.aws.element84.com`, STAC) y COG en `sentinel-cogs.s3.us-west-2.amazonaws.com`,
+  tesela `18HXB`, lectura por rango de B02/B03/B04/B08/SCL. Caché en `canales/cache/` (en `.gitignore`).
+  Los valores ya vienen como reflectancia × 10000 armonizada: **no** restar 1000.
+- Extremos de la arena (`NORTE`, `SUR` en `canales/config.py`) los marcó Rodrigo en Google Maps; definen los km
+  (playa de ~4,7 km). No los cambies sin que él lo pida.
+- Método: franja enderezada por fecha, espuma = mín(R, G, B), puntaje de canal = poca espuma en 0–250 m desde la orilla,
+  normalizado (z) por fecha; persistencia = z medio entre fechas usadas. Se descartan fechas con nubes **al lado** de la
+  rompiente (el SCL clasifica la espuma como nube) o con el mar saturado (espuma media > 75 %).
+- Flujo: `todo` produce candidatos automáticos + `salidas/revision_<fecha>.png`. **Revisar esa hoja a ojo** y pasar las zonas
+  buenas a `zonas/<fecha>.json` (formato: `item`, `fecha_imagen`, `fechas_comparadas`, `mejores[]` con `orden`, `nombre`,
+  `lat`, `lon`, `km`, `por_que`, `leyenda` y opcional `desde`/`hasta`/`etiqueta` para un rango, `otros[]`, `estero`).
+  El KMZ vigente sale de ese JSON revisado con `salidas`.
+- Vigente: `zonas/2026-12-03.json` (pasada del 3 dic, comparada con 28 nov, 13 nov, 8 nov y 24 oct).
+  Mejores: km 2,2 (5/5 fechas, activo), km 3,8 sur (5/5, activo; laguna del estero ~230 m al sur) y km 1,2–1,4 (4/5).
+  El automático coincide (km 2,16 y 3,86 como *mejor*). Una primera versión con el mosaico abr–jun 2026 y capturas del
+  teléfono (6 dic, madrugada) quedó reemplazada: decía que el sur no tenía canales, y sí tiene.
+- Hecho en claude.ai el 6 dic 2026; el KMZ ya lo abrió Rodrigo en Google Earth del teléfono.
+
 ## Fuentes y limitaciones del entorno
 
 - tablademareas.com y tides4fishing.com son del mismo proveedor (NAUTIDE). Sirven para desfases entre playas, no para validar.
   Su tabla mensual se lee de los bloques `tabla_mareas_marea` del HTML (alturas con coma decimal).
 - La tabla oficial del SHOA no respondió desde el sandbox de claude.ai. El SHOA publica gratis en línea 3 meses de pronóstico.
 - Desde el sandbox de claude.ai no se llega a open-meteo.com, valderramar.github.io ni el IOC; desde el PC de Rodrigo (Claude Code) sí.
+  Desde el 6 dic el sandbox sí llega a Earth Search y a los COG de Sentinel-2 (Rodrigo agregó esos dominios permitidos).
 - Bajar un mes del IOC toma 1–3 min (~6 MB). Para reajustar: `python tools/fit_observado.py ... --cache <carpeta>` guarda los meses.
 
 ## Pendientes e ideas
@@ -171,3 +197,5 @@ y su índice.
 4. Sincronizar la bitácora entre teléfonos (p. ej. Supabase). Hoy vive solo en localStorage, con exportar e importar JSON.
 5. Cuando haya ≥10 salidas registradas, revisar los pesos del índice con los datos.
 6. Medir la altura esperada con pronósticos reales de presión (no ERA5): guardar unos días de pronóstico y compararlos con el mareógrafo.
+7. Canales: actualizar con cada pasada despejada nueva (`python canales/canales.py todo`, revisar la hoja) y contrastar con
+   lo que Rodrigo vea en terreno. Idea: mostrar en la app el canal más cercano o un enlace al KMZ vigente (habría que subir `CACHE`).
