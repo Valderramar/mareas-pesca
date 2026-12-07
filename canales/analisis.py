@@ -115,7 +115,7 @@ def medir_fecha(item_id, ref, filas):
     puntaje = 1 - uniform_filter1d(relleno, 3)
     z = (puntaje - puntaje.mean()) / puntaje.std()
     return dict(id=item_id, fecha=meta['fecha'], nubes=nubes, espuma=float(np.nanmean(e250)),
-                z=z, orilla=orilla, franja=st)
+                z=z, orilla=orilla, franja=st, mapa_espuma=espuma)
 
 
 def usable(m):
@@ -142,6 +142,7 @@ def analizar(ids):
     Z = np.array([m['z'] for m in usadas])
     P = Z.mean(axis=0)
     sP, sU = uniform_filter1d(P, 3), uniform_filter1d(ultima['z'], 3)
+    ancho_rompiente = rompiente(ultima)
     picos = set(find_peaks(sP, distance=12, prominence=0.3)[0])
     picos |= set(p for p in find_peaks(sU, distance=12, prominence=0.8)[0] if sU[p] >= C.Z_ACTIVO)
     picos = sorted(picos)
@@ -170,7 +171,8 @@ def analizar(ids):
         if clase is None:
             continue
         ll = px2ll(meta0, ref[f], f + 0.5)
-        cands.append(dict(fila=f, km=round(km_desde_norte(ll), 2), lat=round(ll[0], 6), lon=round(ll[1], 6),
+        area = area_pozon(p, sU, sP, ultima, ref, filas, meta0, ancho_rompiente)
+        cands.append(dict(fila=f, km=round(km_desde_norte(ll), 2), lat=round(ll[0], 6), lon=round(ll[1], 6), **area,
                           clase=clase, activo=bool(activo), constante=bool(constante),
                           estado=estado(activo, constante),
                           calidad=calidad(zs[0], n, len(usadas), float(P[p])),
@@ -182,6 +184,78 @@ def analizar(ids):
     for i, c in enumerate(cands, 1):
         c['rango'] = i
     return dict(ref=ref, filas=filas, meta=meta0, ultima=ultima['id'], medidas=medidas, candidatos=cands)
+
+
+def rompiente(m, umbral=0.5):
+    """Ancho de la zona de rompiente (px desde la línea de referencia hasta la última espuma mar adentro) por fila.
+    Se suaviza con una mediana de ±100 m: en el canal mismo no rompe, así que toma el ancho de los vecinos."""
+    esp = m['mapa_espuma']
+    n = esp.shape[0]
+    w = np.full(n, np.nan)
+    for i in range(n):
+        cols = np.where(esp[i, :C.MAR_PX] > umbral)[0]       # desde mar afuera hasta la línea de referencia
+        if len(cols):
+            w[i] = C.MAR_PX - cols[0]
+    out = np.full(n, np.nan)
+    for i in range(n):
+        v = w[max(0, i - 10):i + 11]
+        v = v[~np.isnan(v)]
+        if len(v):
+            out[i] = np.median(v)
+    med = np.nanmedian(out) if np.any(~np.isnan(out)) else 15
+    return np.clip(np.where(np.isnan(out), med, out), C.LARGO_MIN_PX, C.LARGO_MAX_PX)
+
+
+def orilla_suave(orilla, medio=5):
+    """Orilla de una fecha sin saltos (mediana de ±50 m); los huecos se rellenan con la mediana general."""
+    n, out = len(orilla), np.full(len(orilla), np.nan)
+    for i in range(n):
+        v = orilla[max(0, i - medio):i + medio + 1]
+        v = v[~np.isnan(v)]
+        if len(v):
+            out[i] = np.median(v)
+    return np.where(np.isnan(out), np.nanmedian(orilla) if np.any(~np.isnan(orilla)) else C.MAR_PX, out)
+
+
+def area_pozon(p, sU, sP, ultima, ref, filas, meta, ancho_rompiente):
+    """Área estimada del pozón alrededor del pico p (índice de fila):
+    - a lo largo de la playa: filas vecinas donde el puntaje combinado (½ última pasada + ½ persistencia) sigue sobre
+      la mitad del pico (mín. 30 m, máx. ±150 m);
+    - mar adentro: desde la orilla (línea de referencia) hasta la línea de rompiente de la última pasada en ese tramo.
+    Devuelve polígono (lat, lon), km de inicio y fin, ancho y largo en metros."""
+    S = 0.5 * sU + 0.5 * sP
+    pico = S[p]
+    lim = max(C.ANCHO_FRAC_PICO * pico, 0.3)
+    a = b = p
+    while a - 1 >= 0 and p - (a - 1) <= C.ANCHO_MAX_PX and S[a - 1] >= lim:
+        a -= 1
+    while b + 1 < len(S) and (b + 1) - p <= C.ANCHO_MAX_PX and S[b + 1] >= lim:
+        b += 1
+    while b - a + 1 < C.ANCHO_MIN_PX:          # al menos 30 m
+        if a > 0:
+            a -= 1
+        if b - a + 1 < C.ANCHO_MIN_PX and b < len(S) - 1:
+            b += 1
+    tierra, mar = [], []
+    for i in range(a, b + 1):
+        f = filas[i]
+        tierra.append(px2ll(meta, ref[f], f + 0.5))
+        mar.append(px2ll(meta, ref[f] - ancho_rompiente[i], f + 0.5))
+    # bordes completos de las filas extremas (cada fila mide 10 m)
+    f0, f1 = filas[a], filas[b]
+    def borde(i, f_edge):
+        c = ref[filas[i]]
+        return px2ll(meta, c, f_edge), px2ll(meta, c - ancho_rompiente[i], f_edge)
+    t0, m0 = borde(a, f0)
+    t1, m1 = borde(b, f1 + 1)
+    poly = [t0] + tierra + [t1, m1] + mar[::-1] + [m0, t0]
+    largo = float(np.mean(ancho_rompiente[a:b + 1])) * C.PX_M
+    r0, r1 = px2ll(meta, ref[f0], f0), px2ll(meta, ref[f1], f1 + 1)    # sobre la línea de referencia
+    ancho = dist_m(r0, r1)
+    return dict(poligono=[[round(la, 6), round(lo, 6)] for la, lo in poly],
+                km_desde=round(km_desde_norte(r0), 2), km_hasta=round(km_desde_norte(r1), 2),
+                ancho_m=int(round(ancho / 10) * 10), largo_m=int(round(largo / 10) * 10),
+                fila_desde=filas[a], fila_hasta=filas[b])
 
 
 def calidad(z_ultima, n_con_canal, n_fechas, persistencia):
@@ -211,8 +285,10 @@ def zonas_desde_candidatos(res):
         km = f"{c['km']:.1f}".replace('.', ',')
         txt = (f"Calidad {c['calidad']}/100 (puesto {c['rango']}). Canal en {c['fechas_con_canal']} de {n_us} fechas; "
                f"{c['estado']} ({fecha_txt}).")
+        txt += f" Área estimada: ~{c['ancho_m']} m a lo largo de la playa y ~{c['largo_m']} m mar adentro."
         z = dict(orden=c['rango'], nombre=f'Canal km {km}', lat=c['lat'], lon=c['lon'], km=c['km'],
-                 calidad=c['calidad'], por_que=txt, leyenda=f"Calidad {c['calidad']} · {c['fechas_con_canal']} de {n_us} fechas")
+                 calidad=c['calidad'], por_que=txt, leyenda=f"Calidad {c['calidad']} · {c['fechas_con_canal']} de {n_us} fechas",
+                 poligono=c['poligono'], ancho_m=c['ancho_m'], largo_m=c['largo_m'])
         if len(mejores) < 3 and c['calidad'] >= C.CALIDAD_ESTRELLA and not otros:
             mejores.append(z)
         else:
@@ -233,7 +309,9 @@ def resumen_app(res, generado):
                 calidad='0–100: 40 % marcado en la última pasada, 40 % fechas en que aparece, 20 % persistencia',
                 pozones=[dict(rango=c['rango'], km=c['km'], lat=c['lat'], lon=c['lon'], calidad=c['calidad'],
                               clase=c['clase'], estado=c['estado'], fechas_con_canal=c['fechas_con_canal'],
-                              fechas_usadas=c['fechas_usadas'], z_ultima=c['z_ultima']) for c in res['candidatos']],
+                              fechas_usadas=c['fechas_usadas'], z_ultima=c['z_ultima'],
+                              km_desde=c['km_desde'], km_hasta=c['km_hasta'], ancho_m=c['ancho_m'], largo_m=c['largo_m'],
+                              poligono=c['poligono']) for c in res['candidatos']],
                 archivos=dict(kmz='ultimo.kmz', imagen='ultimo.png', revision='revision.png'))
 
 

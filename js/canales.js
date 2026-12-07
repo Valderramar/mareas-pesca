@@ -21,6 +21,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function $(id) { return document.getElementById(id); }
   function km(x) { return x.toFixed(1).replace('.', ','); }
+  function km2(x) { return x.toFixed(2).replace('.', ','); }
   function nivel(q) { return q >= 75 ? 3 : q >= 55 ? 2 : q >= 35 ? 1 : 0; }
 
   function fechaLarga(iso) {          // '2026-12-03' -> 'jue 3 dic'
@@ -152,7 +153,8 @@
       '<button type="button" id="cnTokenBorrar">Borrar</button><span id="cnTokenMsg" class="muted"></span></div>' +
       '</div></details>' +
       '<p class="muted small">Calidad 0–100: 40 % qué tan marcado está el canal en la última pasada, 40 % en cuántas fechas ' +
-      'aparece y 20 % su persistencia. Imagen de 10 m: los canales se mueven con cada temporal, confírmalos en terreno ' +
+      'aparece y 20 % su persistencia. Área: el tramo de playa donde está el canal, desde la orilla hasta la rompiente ' +
+      '(se ve dibujada en el KMZ). Imagen de 10 m: los canales se mueven con cada temporal, confírmalos en terreno ' +
       '(agua oscura sin rompiente entre la espuma).</p>';
     $('cnBoton').addEventListener('click', nuevaPasada);
     $('cnTokenOk').addEventListener('click', function () {
@@ -185,7 +187,9 @@
       var mapa = 'https://www.google.com/maps/search/?api=1&query=' + z.lat + ',' + z.lon;
       return '<li class="pozon"><span class="rango lvl-' + nivel(z.calidad) + '">' + (i + 1) + '</span>' +
         '<div class="pz"><div><b>km ' + km(z.km) + '</b> <span class="pill lvl-' + nivel(z.calidad) + '">' + z.calidad + '</span></div>' +
-        '<div class="small muted">' + esc(z.estado) + ' · ' + z.fechas_con_canal + ' de ' + z.fechas_usadas + ' fechas</div></div>' +
+        '<div class="small muted">' + esc(z.estado) + ' · ' + z.fechas_con_canal + ' de ' + z.fechas_usadas + ' fechas</div>' +
+        (z.ancho_m ? '<div class="small">Área: km ' + km2(z.km_desde) + '–' + km2(z.km_hasta) + ' · ~' + z.ancho_m +
+          ' m de ancho · ~' + z.largo_m + ' m mar adentro</div>' : '') + '</div>' +
         '<a class="btn small" href="' + mapa + '" target="_blank" rel="noopener">Mapa</a></li>';
     }).join('') || '<li class="muted small">La última pasada no mostró canales claros.</li>';
     var a = d.archivos || {};

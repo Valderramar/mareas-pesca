@@ -41,4 +41,9 @@ Z_HOY_MAX = 2.5
 P_MAX = 1.2
 CALIDAD_ESTRELLA = 60              # los 3 primeros con al menos esta calidad van como ★ en el KMZ
 
+# Área estimada de cada pozón (px de 10 m)
+ANCHO_MIN_PX, ANCHO_MAX_PX = 3, 10  # a lo largo de la playa: mín. 30 m, hasta ±100 m del centro
+ANCHO_FRAC_PICO = 0.6              # el pozón llega hasta donde el puntaje cae al 60 % del pico
+LARGO_MIN_PX, LARGO_MAX_PX = 6, 40  # mar adentro (hasta la línea de rompiente): 60–400 m
+
 SCL_NUBES = (3, 8, 9, 10)          # sombra de nube, nube media, nube alta, cirro

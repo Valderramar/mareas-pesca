@@ -58,6 +58,15 @@ class Lienzo:
         self.d.ellipse([x - r - 3, y - r - 3, x + r + 3, y + r + 3], outline=(0, 0, 0, 220), width=3)
         self.d.ellipse([x - r, y - r, x + r, y + r], outline=col + (255,), width=w)
 
+    def poligono(self, pts_px, col, w=4):
+        """Área estimada: relleno translúcido y borde. Devuelve el punto (borde mar adentro, centro) para la etiqueta."""
+        pts = [self.P(c, f) for c, f in pts_px]
+        self.d.polygon(pts, fill=col + (70,))
+        self.d.line(pts + [pts[0]], fill=(0, 0, 0, 200), width=w + 3, joint='curve')
+        self.d.line(pts + [pts[0]], fill=col + (255,), width=w, joint='curve')
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return min(xs) - 6, (min(ys) + max(ys)) / 2
+
     def estrella(self, cx, cy, r, col=(0, 0, 0)):
         pts = [(cx + (r if i % 2 == 0 else r * 0.45) * math.cos(-math.pi / 2 + i * math.pi / 5),
                 cy + (r if i % 2 == 0 else r * 0.45) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
@@ -110,6 +119,9 @@ def imagen(zonas, ruta_png):
             L.d.rounded_rectangle(caja, 26, outline=ORO + (255,), width=5)
             x, y = caja[0], (ya + yb) / 2
             txt = f"{z['orden']}  km {z['etiqueta']}"
+        elif z.get('poligono'):
+            x, y = L.poligono([px(ll) for ll in z['poligono']], ORO)
+            txt = f"{z['orden']}  km {km_txt(z['km'])}"
         else:
             c, f = px((z['lat'], z['lon']))
             x, y = L.P(c - 5.5, f)
@@ -118,10 +130,14 @@ def imagen(zonas, ruta_png):
             txt = f"{z['orden']}  km {km_txt(z['km'])}"
         L.etiqueta((x - 10, y), txt, ORO, 26, estrella=True)
     for z in zonas['otros']:
+        txt = (f"{z['orden']}  " if z.get('orden') else '') + f"km {km_txt(z['km'])}"
+        if z.get('poligono'):
+            x, y = L.poligono([px(ll) for ll in z['poligono']], NARANJA, w=3)
+            L.etiqueta((x - 8, y), txt, NARANJA, 21)
+            continue
         c, f = px((z['lat'], z['lon']))
         x, y = L.P(c - 4.5, f)
         L.anillo((x, y), 20, NARANJA, 4)
-        txt = (f"{z['orden']}  " if z.get('orden') else '') + f"km {km_txt(z['km'])}"
         L.etiqueta((x - 28, y), txt, NARANJA, 21)
     for ll, nom, dy in [(C.NORTE, 'Rincón N', 8), (C.SUR, 'Rincón S', 14)]:
         x, y = L.P(*px(ll))
@@ -150,7 +166,8 @@ def imagen(zonas, ruta_png):
     filas_ley = [(ORO, f"{z['orden']}  km {z.get('etiqueta') or km_txt(z['km'])}", z.get('leyenda', ''), True)
                  for z in zonas['mejores']]
     por_calidad = any(z.get('calidad') is not None for z in zonas['otros'])
-    filas_ley += [(NARANJA, 'Otros', 'Numerados por calidad' if por_calidad else 'Canales intermitentes', False),
+    hay_areas = any(z.get('poligono') for z in zonas['mejores'] + zonas['otros'])
+    filas_ley += [(NARANJA, 'Otros', ('Numerados por calidad' if por_calidad else 'Canales intermitentes'), False),
                   (VERDE, 'Rincones', 'Arena + roca', False)]
     alto = 16 + 46 + 60 * len(filas_ley) + 56
     lx0, ly0, lx1 = 12, int(H * 0.47), 412
@@ -169,7 +186,9 @@ def imagen(zonas, ruta_png):
         d.text((xt, y), t, font=f, fill=(0, 0, 0, 255))
         d.text((lx0 + 18, y + 30), desc, font=fuente(False, 20), fill=(30, 30, 30, 255))
         y += 60
-    d.multiline_text((lx0 + 18, y + 2), 'Canal = agua oscura sin rompiente\nentre la espuma, pegada a la orilla.',
+    nota = ('Área = tramo del canal, desde la orilla\nhasta la rompiente (estimada, 10 m).' if hay_areas
+            else 'Canal = agua oscura sin rompiente\nentre la espuma, pegada a la orilla.')
+    d.multiline_text((lx0 + 18, y + 2), nota,
                      font=fuente(False, 18), fill=(100, 100, 100, 255), spacing=3)
     out = L.final()
     out.save(ruta_png)
@@ -231,18 +250,22 @@ def kmz(zonas, ruta_kmz):
     nota = (f'Detectado en Sentinel-2 (10 m) del {fecha}, comparado con {comp}. Ubicación ±30–50 m. '
             'Los canales se mueven con cada temporal: confírmalo en terreno.')
 
-    def pm(nombre, estilo, la, lo, desc):
+    def pm(nombre, estilo, la, lo, desc, poligono=None):
+        geo = f'<Point><coordinates>{fmt(la, lo)}</coordinates></Point>'
+        if poligono:
+            anillo = ' '.join(fmt(a, b) for a, b in poligono)
+            geo = (f'<MultiGeometry>{geo}<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing>'
+                   f'<coordinates>{anillo}</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>')
         return (f'<Placemark><name>{nombre}</name><styleUrl>#{estilo}</styleUrl>'
-                f'<description><![CDATA[{desc}]]></description>'
-                f'<Point><coordinates>{fmt(la, lo)}</coordinates></Point></Placemark>')
+                f'<description><![CDATA[{desc}]]></description>{geo}</Placemark>')
 
     cal = lambda z: f" · calidad {z['calidad']}" if z.get('calidad') is not None else ''
     mejores = ''.join(pm(f"★{z['orden']} {z['nombre']}{cal(z)}", 'top', z['lat'], z['lon'],
                          f"<b>{z['nombre']}</b><br/>{z['por_que']}<br/>A ~{km_txt(z['km'])} km del extremo norte."
-                         f"<br/><br/>{consejo}<br/><br/><i>{nota}</i>") for z in zonas['mejores'])
+                         f"<br/><br/>{consejo}<br/><br/><i>{nota}</i>", z.get('poligono')) for z in zonas['mejores'])
     otros = ''.join(pm((f"{z['orden']} · " if z.get('orden') else '') + z['nombre'] + cal(z), 'canal', z['lat'], z['lon'],
                        f"<b>{z['nombre']}</b><br/>{z['por_que']}<br/>A ~{km_txt(z['km'])} km del extremo norte."
-                       f"<br/><br/><i>{nota}</i>") for z in zonas['otros'])
+                       f"<br/><br/><i>{nota}</i>", z.get('poligono')) for z in zonas['otros'])
     est = (pm('Rincón Norte', 'rincon', *C.NORTE, 'Inicio de la arena junto a Punta Curiñanco. '
               'Arena + roca con roqueríos al frente. Usa líder grueso.')
            + pm('Rincón Sur', 'rincon', *C.SUR, 'Fin de la arena al sur. Arena + roca, por explorar.'))
@@ -258,8 +281,10 @@ def kmz(zonas, ruta_kmz):
   <open>1</open>
   <description><![CDATA[Canales de retorno en toda la playa con la pasada Sentinel-2 del {fecha},
   comparada con {comp} para ver cuáles se repiten. ★ = mejores (activos y constantes).]]></description>
-  <Style id="top"><IconStyle><scale>1.3</scale><Icon><href>files/top.png</href></Icon></IconStyle><LabelStyle><color>ff00c4ff</color></LabelStyle></Style>
-  <Style id="canal"><IconStyle><scale>1.0</scale><Icon><href>files/canal.png</href></Icon></IconStyle><LabelStyle><color>ff288cff</color><scale>0.9</scale></LabelStyle></Style>
+  <Style id="top"><IconStyle><scale>1.3</scale><Icon><href>files/top.png</href></Icon></IconStyle><LabelStyle><color>ff00c4ff</color></LabelStyle>
+    <LineStyle><color>ff00c4ff</color><width>3</width></LineStyle><PolyStyle><color>5500c4ff</color></PolyStyle></Style>
+  <Style id="canal"><IconStyle><scale>1.0</scale><Icon><href>files/canal.png</href></Icon></IconStyle><LabelStyle><color>ff288cff</color><scale>0.9</scale></LabelStyle>
+    <LineStyle><color>ff288cff</color><width>2</width></LineStyle><PolyStyle><color>45288cff</color></PolyStyle></Style>
   <Style id="rincon"><IconStyle><scale>1.0</scale><Icon><href>files/rincon.png</href></Icon></IconStyle><LabelStyle><color>ff78e150</color><scale>0.9</scale></LabelStyle></Style>
   <Style id="estero"><IconStyle><scale>0.9</scale><Icon><href>files/estero.png</href></Icon></IconStyle><LabelStyle><color>ffffd25a</color><scale>0.8</scale></LabelStyle></Style>
   <Style id="km"><IconStyle><scale>0.6</scale><Icon><href>files/km.png</href></Icon></IconStyle><LabelStyle><scale>0.7</scale></LabelStyle></Style>
@@ -316,7 +341,14 @@ def hoja_revision(res, ruta_png):
         d.line([(0, y), (62, y)], fill=(255, 255, 0))
         d.text((2, y + 2), f'{km_txt(k)} km', font=fuente(False, 13), fill=(255, 255, 0))
     colores = {'mejor': ORO, 'constante': (255, 120, 255), 'activo': NARANJA}
+    i_ult = next(i for i, m in enumerate(res['medidas']) if m['usada'])
     for c in res['candidatos']:
+        if c.get('fila_desde') is not None:
+            x0 = 70 + i_ult * (w + 8)
+            ya = 60 + (c['fila_desde'] - filas[0]) * ESCALA
+            yb = 60 + (c['fila_hasta'] + 1 - filas[0]) * ESCALA
+            xa = x0 + (C.MAR_PX - c['largo_m'] / C.PX_M) * ESCALA
+            d.rectangle([xa, ya, x0 + C.MAR_PX * ESCALA, yb], outline=colores[c['clase']], width=2)
         y = 60 + (c['fila'] - filas[0]) * ESCALA + 1
         d.line([(66, y), (hoja.width, y)], fill=colores[c['clase']], width=1)
         d.text((hoja.width - 4, y - 14), f"{km_txt(c['km'])} {c['clase']}", font=fuente(True, 12),

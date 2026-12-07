@@ -62,7 +62,9 @@ marine = {"hourly": {
 # Pozones de Curiñanco (rama canales-datos): la lista viene desordenada a propósito, la app debe ordenarla por calidad.
 def pozon(r, km_, q, estado, n):
     return {"rango": r, "km": km_, "lat": -39.74, "lon": -73.395, "calidad": q, "clase": "mejor", "estado": estado,
-            "fechas_con_canal": n, "fechas_usadas": 5, "z_ultima": 1.5}
+            "fechas_con_canal": n, "fechas_usadas": 5, "z_ultima": 1.5,
+            "km_desde": km_ - 0.04, "km_hasta": km_ + 0.05, "ancho_m": 90, "largo_m": 120,
+            "poligono": [[-39.7400, -73.3950], [-39.7408, -73.3947], [-39.7407, -73.3960], [-39.7399, -73.3962], [-39.7400, -73.3950]]}
 CANALES = [
     {"version": 1, "generado": "2026-12-07T02:00:00Z", "playa": "Curiñanco",
      "pasada": {"fecha": "2026-12-03", "hora_utc": "2026-12-03T14:53:57Z", "id": "S2B_18HXB_20261203_0_L2A"},
@@ -174,7 +176,9 @@ with sync_playwright() as p:
             print("pozones (calidad):", calidades, "·", pg.locator("#cnInfo").inner_text())
             assert calidades == sorted(calidades, reverse=True), calidades
             if not REAL:
-                assert calidades == [90, 83, 67] and "km 3,9" in pg.locator("#cnLista .pozon").first.inner_text()
+                primero = pg.locator("#cnLista .pozon").first.inner_text()
+                assert calidades == [90, 83, 67] and "km 3,9" in primero, primero
+                assert "km 3,82–3,91" in primero and "90 m de ancho" in primero and "120 m mar adentro" in primero, primero
                 pg.locator("#canales").screenshot(path=str(out / "canales-claro.png"))
                 pg.click("#cnBoton")
                 assert "pega primero" in pg.locator("#cnEstado").inner_text()
@@ -192,10 +196,6 @@ with sync_playwright() as p:
                 assert calidades == [88, 71] and "8 dic" in pg.locator("#cnInfo").inner_text(), calidades
                 assert not pg.locator("#cnBoton").is_disabled()
                 pg.locator("#canales").screenshot(path=str(out / "canales-claro-actualizado.png"))
-                pg.select_option("#lugar", "mehuin")
-                assert pg.locator("#canales").is_hidden(), "la tarjeta solo va en Curiñanco"
-                pg.select_option("#lugar", "curinanco")
-                assert pg.locator("#canales").is_visible()
             n0 = len(pedidos)
             pg.clock.fast_forward("05:10")
             pg.wait_for_timeout(1500)
@@ -210,7 +210,9 @@ with sync_playwright() as p:
                 pg.select_option("#lugar", lugar)
                 pg.wait_for_timeout(300)
                 print(lugar + ":", pg.locator("#extremosDia").inner_text().replace("\n", " | "))
+                assert pg.locator("#canales").is_hidden(), "la tarjeta de pozones solo va en Curiñanco"
             pg.select_option("#lugar", "curinanco")
+            assert pg.locator("#canales").is_visible()
             f = pg.locator("#formCaptura")
             # salida sin pique
             f.locator("[name=fecha]").fill("2026-12-02")
