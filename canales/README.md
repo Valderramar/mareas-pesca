@@ -22,6 +22,13 @@ Con Curiñanco elegido, la app muestra los pozones **de mayor a menor calidad** 
 - También se puede lanzar desde GitHub: *Actions → Canales Curiñanco → Run workflow*. El resumen de la corrida muestra la tabla.
 - La app lee el ranking con la API de contenidos de GitHub (sin token) y, si falla, desde `raw.githubusercontent.com`.
 
+**Área estimada de cada pozón** (`area_pozon()` en `analisis.py`): un polígono que va desde la orilla hasta la línea de
+rompiente de la última pasada, a lo largo del tramo de playa donde el canal sigue claro (el puntaje combinado, mitad
+última pasada y mitad persistencia, se mantiene sobre el 60 % del pico; mínimo 30 m, máximo ±100 m del centro). El ancho
+de la rompiente se toma de los vecinos (mediana de ±100 m), porque en el canal mismo no rompe. Sale en `ultimo.json`
+(`poligono`, `km_desde`, `km_hasta`, `ancho_m`, `largo_m`), dibujado en el KMZ y la imagen, y en la tarjeta de la app.
+Con píxeles de 10 m es una estimación: sirve para saber qué tramo recorrer, no para medir el canal.
+
 **Calidad 0–100** (`calidad()` en `analisis.py`, pesos en `config.py`): 40 % qué tan marcado está en la última pasada
 (z / 2,5, tope 1), 40 % fracción de fechas en que aparece (z > 0,5) y 20 % persistencia (z medio / 1,2, tope 1).
 Con la pasada del 3 dic: km 3,9 → 90, km 2,2 → 83, km 0,9 → 67, km 4,3 → 67, km 2,9 → 59…
